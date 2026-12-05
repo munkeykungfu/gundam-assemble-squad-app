@@ -178,3 +178,11 @@ nav button[aria-current="true"]{background:var(--ink);color:var(--bg);border-col
 h2{display:flex;align-items:center;gap:8px}h2::before{content:"";flex:none;width:5px;height:1.05em;border-radius:2px;background:linear-gradient(var(--red) 0 33%,var(--gold) 33% 66%,var(--blue) 66%)}
 .side,.game,.tile,.zc,.sc,.bars,.gc{box-shadow:0 1px 2px rgba(16,24,40,.06),0 3px 10px rgba(16,24,40,.06)}
 .side{border-radius:12px}input,select,textarea{border-radius:8px}
+/* icon grid menu */
+header{position:static}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;overflow:visible;padding:2px 0 10px}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;color:var(--mute);font:600 .78rem/1.1 Barlow,sans-serif;padding:8px 2px;min-height:58px;white-space:normal;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="true"] svg{color:var(--gold)}
+#msg{position:sticky;top:0;z-index:5;max-width:980px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top,0px)) 16px 6px;background:var(--bg)}
+#msg:empty{padding:0}
