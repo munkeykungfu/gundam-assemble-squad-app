@@ -14,7 +14,7 @@ function faces(k){var l=k.toLowerCase();
  return[{n:"Card",src:HD+"tacticscard/card/img_card_"+l+"_en.webp",th:"img/"+k+".jpg"}]}
 function cd(k){return(window.CD||{})[k]}
 // all searchable words for a card (weapon, ability and effect text)
-function words(k){var c=cd(k);if(!c)return"";var a=[c.sig,c.type,c.e,c.c];
+function words(k){var c=cd(k);if(!c)return"";var a=[c.sig,c.type,c.e,c.c,c.tok&&c.tok.n,c.tok&&"token"];
  (c.w||[]).forEach(function(w){a.push(w.n,w.e,w.c,(w.tags||[]).join(" "))});(c.a||[]).forEach(function(x){a.push(x.n,x.k,x.e)});
  return a.filter(Boolean).join(" ")}
 function weap(w){var s=w.s||[];
@@ -26,6 +26,7 @@ function info(k){var c=cd(k);if(!c)return'<p class="mute">No details for this ca
  else if(c.type)h+='<p class="cvty ty-'+c.type.charAt(0).toUpperCase()+'">'+esc(KIND[c.type]||c.type)+'</p>';
  var tags=(c.sig?'<span class="tg k">'+esc(c.sig)+'</span>':"")+(c.tr||[]).map(function(t){return '<span class="tg w">'+esc(t)+'</span>'}).join("");
  if(tags)h+='<div class="cvtags">'+tags+'</div>';
+ if(c.tok)h+='<p class="cvtok"><em>Tokens</em> '+esc(c.tok.n)+' ×'+esc(c.tok.q)+' <span class="mute">(placed on the board)</span></p>';
  if(c.e)h+='<p><em>Effect</em> '+tx(c.e)+'</p>';if(c.c)h+='<p><em class="crit">Critical</em> '+tx(c.c)+'</p>';
  if(c.w&&c.w.length)h+='<h3>'+(c.w.length>1?"Weapons":"Weapon")+'</h3>'+c.w.map(weap).join("");
  if(c.a&&c.a.length)h+='<h3>Abilities</h3>'+c.a.map(function(x){return '<div class="cvw"><div class="cvwh"><b>'+esc(x.n)+'</b>'+(x.k?'<span class="ab ab-'+esc(x.k)+'">'+esc(KIND[x.k]||x.k)+'</span>':"")+(x.cost?'<span class="kw en">'+esc(x.cost)+'</span>':"")+'</div>'+(x.e?'<p>'+tx(x.e)+'</p>':"")+'</div>'}).join("");
