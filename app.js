@@ -32,7 +32,7 @@ SEED.sort(function(a,b){return a.localeCompare(b)});
 function ctr(n){var m=/\(([A-Z0-9]+-T\d+)\)$/.exec(n);return m&&CT[m[1]]||""}
 function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){var t=ty(x);return '<option value="'+esc(x)+'" data-t="'+t+'" data-r="'+esc(ctr(x))+'" data-l="'+esc((EM[t]||"")+x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+(EM[t]||"")+esc(x)+'</option>'}).join("")+'</select>'}
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
-function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":"draw";return g.w||""}
+function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":(g.mode!=="tour"&&g.last)||"draw";return g.w||""}
 function vSt(){
  var G=S.games;
  if(!G.length)return '<h2>Stats</h2><p class="empty">Stats appear once you have logged a game.</p>';
@@ -114,7 +114,7 @@ function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return
  return p}
 function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){var t=ty(x);return '<option value="'+esc(x)+'" data-t="'+t+'" data-r="'+esc(ctr(x))+'" data-l="'+esc((EM[t]||"")+x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+(EM[t]||"")+esc(x)+'</option>'}).join("")+'</select>'}
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
-function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":"draw";return g.w||""}
+function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":(g.mode!=="tour"&&g.last)||"draw";return g.w||""}
 function sqBy(id){for(var i=0;i<S.squads.length;i++)if(S.squads[i].id===id)return S.squads[i];return null}
 function sqRec(id){var r={n:0,w:0,l:0,d:0};S.games.forEach(function(g){var z=win(g);["red","blue"].forEach(function(c){if(g[c].sq!==id)return;r.n++;if(z===c)r.w++;else if(z==="draw")r.d++;else if(z)r.l++})});return r}
 function recTxt(r){return r.n?r.n+(r.n===1?" game":" games")+": "+r.w+" won, "+r.l+" lost"+(r.d?", "+r.d+" drawn":""):"Not played yet"}
@@ -129,9 +129,9 @@ function vLog(){
  var side=function(c,n){var h='<section class="side '+c+'"><h3>'+n+' player</h3><div class="pv"><label>Player'+selP(c)+'<input name="'+c+'pn" placeholder="New player name" autocomplete="off" hidden></label><label>VP<input type="number" name="'+c+'v" min="0" step="1" inputmode="numeric" required></label></div>';
   h+=S.squads.length?'<label>Saved squad<select name="'+c+'sq" data-a="usq" data-c="'+c+'"><option value="">Pick a saved squad (optional)</option>'+S.squads.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>'}).join("")+'</select></label>':'';
   return h+'<fieldset><legend>Units (3)</legend>'+units([],c)+'</fieldset><fieldset><legend>Tactics cards (9)</legend>'+cards(c)+'</fieldset><p class="chk" id="chk-'+c+'"></p></section>'};
- return '<h2>'+(g?"Edit game":"New game")+'</h2>'+(S.lib.t.length&&S.lib.s.length?'':'<p class="mute">The tactics card or scenario dropdown is empty. Add names on the Backup and lists tab first.</p>')+'<form id="gf"><div class="top"><label>Date<input type="date" name="d" value="'+today()+'" required></label><label>Scenario'+sel("s",S.lib.s,"Choose scenario")+'</label></div><p class="mute">The player with the most VP wins. Pick a saved squad, or pick units first: a card with a trait needs a unit with that trait.</p><p class="key">Tactics cards: <b class="ty-A">Attack</b><b class="ty-C">Command</b><b class="ty-R">Response</b></p><p id="wb" class="wb" role="status"></p><div class="sides">'+side("red","Red")+side("blue","Blue")+'</div><label>Notes<textarea name="note" class="note" placeholder="Key moments, house rules, what to try next time"></textarea></label><div class="acts"><button class="go">'+(g?"Save changes":"Save game")+'</button>'+(g?' <button type="button" class="sm" data-a="gcancel">Cancel</button>':'')+'</div></form>'}
+ return '<h2>'+(g?"Edit game":"New game")+'</h2>'+(S.lib.t.length&&S.lib.s.length?'':'<p class="mute">The tactics card or scenario dropdown is empty. Add names on the Backup and lists tab first.</p>')+'<form id="gf"><div class="top"><label>Date<input type="date" name="d" value="'+today()+'" required></label><label>Scenario'+sel("s",S.lib.s,"Choose scenario")+'</label></div><div class="top"><label>Game type<select name="mode"><option value="std">Standard or casual</option><option value="tour">Tournament round</option></select></label><label id="lastw" hidden>Tied on VP: who acted last?<select name="last"><option value="">Choose player</option><option value="red">Red player</option><option value="blue">Blue player</option></select></label></div><p class="mute">The player with the most VP wins. If VP are tied, the last player to act wins a standard or casual game; a tournament round is a draw. Pick a saved squad, or pick units first: a card with a trait needs a unit with that trait.</p><p class="key">Tactics cards: <b class="ty-A">Attack</b><b class="ty-C">Command</b><b class="ty-R">Response</b></p><p id="wb" class="wb" role="status"></p><div class="sides">'+side("red","Red")+side("blue","Blue")+'</div><label>Notes<textarea name="note" class="note" placeholder="Key moments, house rules, what to try next time"></textarea></label><div class="acts"><button class="go">'+(g?"Save changes":"Save game")+'</button>'+(g?' <button type="button" class="sm" data-a="gcancel">Cancel</button>':'')+'</div></form>'}
 function fillLog(){var g=S.games.filter(function(x){return x.id===ge})[0],f=$("#gf");if(!g||!f)return;
- f.elements.d.value=g.d||"";f.elements.s.value=g.s||"";f.elements.note.value=g.note||"";
+ f.elements.d.value=g.d||"";f.elements.s.value=g.s||"";f.elements.note.value=g.note||"";f.elements.mode.value=g.mode||"std";f.elements.last.value=g.last||"";
  ["red","blue"].forEach(function(c){var x=g[c],ps=f.elements[c+"p"];ps.value=x.p;if(ps.value!==x.p){ps.value="__new";f.elements[c+"pn"].value=x.p}
   f.elements[c+"v"].value=x.v==null?"":x.v;if(x.sq&&f.elements[c+"sq"])f.elements[c+"sq"].value=x.sq;fillSide(f,c,x.u,x.t)})}
 
@@ -143,7 +143,7 @@ function vHist(){
  var sum="";if(hfp){var w=0,l=0,d=0;g.forEach(function(x){var z=win(x),c=x.red.p===hfp?"red":"blue";if(z===c)w++;else if(z==="draw")d++;else if(z)l++});sum='<p class="rec">'+esc(hfp)+": "+w+" won, "+l+" lost"+(d?", "+d+" drawn":"")+"</p>"}
  if(hfs)sum+='<p class="rec">'+esc((sqBy(hfs)||{}).name)+": "+recTxt(sqRec(hfs))+"</p>";
  return "<h2>History</h2>"+filt+sum+(g.length?"":'<p class="empty">No games match these filters.</p>')+g.map(function(x){
-  var z=win(x),w=z==="draw"?"Draw":z==="red"?"Red won":z==="blue"?"Blue won":"";
+  var z=win(x),w=(z==="draw"?"Draw":z==="red"?"Red won":z==="blue"?"Blue won":"")+(z&&z!=="draw"&&x.red.v===x.blue.v?" (tie-break)":"")+(x.mode==="tour"?" · Tournament":"");
   return '<article class="game"><div class="gh"><strong>'+esc(x.d)+"</strong><span>"+(esc(x.s)||'<span class="mute">No scenario</span>')+'</span><span class="win">'+w+'</span><button class="sm" data-a="gedit" data-i="'+x.id+'">Edit</button><button class="sm" data-a="gdel" data-i="'+x.id+'">'+(arm==="g"+x.id?"Sure?":"Delete")+'</button></div><div class="hg">'+sd("red",x.red,z)+sd("blue",x.blue,z)+"</div>"+(x.note?'<p class="gnote">'+esc(x.note)+"</p>":"")+"</article>"}).join("")}
 
 function vSq(){
@@ -209,9 +209,10 @@ document.addEventListener("change",function(e){var t=e.target;
 document.addEventListener("submit",function(e){
  e.preventDefault();var f=e.target,d=new FormData(f),v=function(n){return(d.get(n)||"").toString().trim()};
  if(f.id==="gf"){var pr=deck("red").concat(deck("blue"));if(pr.length)return say("Fix the deck problems shown under each player before saving.");
+  if(v("mode")==="std"&&v("redv")!==""&&v("redv")===v("bluev")&&!v("last"))return say("VP are tied: choose who acted last.");
   var side=function(c,n){var u=pick(f,c,3,"u"),t=pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0){S.lib.p.push(pl)}
    var o={p:pl||n,v:isNaN(vp)?null:vp,u:u,t:t},q=sqBy(v(c+"sq"));if(q&&same(q.u,u)&&same(q.t,t))o.sq=q.id;return o};
-  var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");
+  var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");g.mode=v("mode")||"std";if(g.mode==="std"&&g.red.v!=null&&g.red.v===g.blue.v)g.last=v("last");
   if(ge)S.games=S.games.map(function(x){return x.id===ge?g:x});else S.games.push(g);
   var was=ge;ge="";save();go("hist",was?"Game updated.":"Game saved.")}
  if(f.id==="sf"){var p2=deck("sq");if(p2.length)return say("Fix the squad problems shown before saving.");
@@ -221,12 +222,14 @@ document.addEventListener("submit",function(e){
  if(f.id==="lf"){S.lib.u=lines(v("u"));S.lib.t=lines(v("t"));S.lib.s=lines(v("s"));S.libm=now();save();go("lib","Lists saved.")}
 });
 function vp(){var f=$("#gf");if(!f)return;var a=f.elements.redv.value,b=f.elements.bluev.value,w="";
- if(a!==""&&b!==""){a=+a;b=+b;w=a>b?"red":b>a?"blue":"draw"}
+ var md=f.elements.mode.value,lt=f.elements.last.value,tie=a!==""&&b!==""&&+a===+b,pend=tie&&md==="std"&&!lt;$("#lastw").hidden=!(tie&&md==="std");
+ if(a!==""&&b!==""){a=+a;b=+b;w=a>b?"red":b>a?"blue":md==="std"?(lt||""):"draw"}
  ["red","blue"].forEach(function(c){var s=f.querySelector(".side."+c);s.classList.toggle("won",w===c);s.classList.toggle("lost",!!w&&w!=="draw"&&w!==c)});
  var e=$("#wb");
- if(!w){e.textContent="";e.className="wb"}
+ if(pend){e.textContent="Tied at "+a+" VP: choose who acted last";e.className="wb win-draw"}
+ else if(!w){e.textContent="";e.className="wb"}
  else if(w==="draw"){e.textContent="Draw at "+a+" VP each";e.className="wb win-draw"}
- else{var ps=f.elements[w+"p"],nm=ps.value==="__new"?f.elements[w+"pn"].value.trim():ps.value;e.textContent="🏆 "+(nm||(w==="red"?"Red":"Blue")+" player")+" wins, "+Math.max(a,b)+" VP to "+Math.min(a,b);e.className="wb win-"+w}}
+ else{var ps=f.elements[w+"p"],nm=ps.value==="__new"?f.elements[w+"pn"].value.trim():ps.value;e.textContent="🏆 "+(nm||(w==="red"?"Red":"Blue")+" player")+(tie?" wins on the tie-break, "+a+" VP each":" wins, "+Math.max(a,b)+" VP to "+Math.min(a,b));e.className="wb win-"+w}}
 document.addEventListener("input",function(e){var n=e.target.name;if(n==="redv"||n==="bluev"||n==="redpn"||n==="bluepn")vp();if(e.target.id==="dq"){dbq=e.target.value;dbRender()}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")lbx()});
 if(!S.v7){S.lib.u=SEED.slice();S.v7=1;save()}

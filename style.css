@@ -105,3 +105,4 @@ select,input{min-height:44px}
 .gh{flex-wrap:wrap}
 details{margin:12px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 #sf .side{margin:12px 0}
+[hidden]{display:none!important}
