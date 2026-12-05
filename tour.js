@@ -63,7 +63,19 @@ function readTf(f){var e=f.elements,g=function(n){return e[n]?e[n].value.trim():
  return{name:g("tn"),fmt:g("tfmt")||"cc",note:g("tnote"),regs:[0,1,2].map(function(i){var u=[],t=[],k;for(k=0;k<4;k++)u.push(g("q"+i+"u"+k));for(k=0;k<12;k++)t.push(g("q"+i+"t"+k));return{n:g("q"+i+"n"),r:g("q"+i+"r"),c:g("q"+i+"c"),u:u.filter(Boolean),t:t.filter(Boolean)}})}}
 function fillTs(){var r=tsBy(tse),f=$("#tf");if(!r||!f)return;var e=f.elements;e.tn.value=r.name||"";e.tfmt.value=r.fmt||"cc";e.tnote.value=r.note||"";
  r.regs.forEach(function(q,i){e["q"+i+"n"].value=q.n||"";e["q"+i+"r"].value=q.r;e["q"+i+"c"].value=q.c;var k;for(k=0;k<4;k++)e["q"+i+"u"+k].value=q.u[k]||"";for(k=0;k<12;k++)e["q"+i+"t"+k].value=q.t[k]||""})}
-function tChk(){var f=$("#tf");if(!f)return null;var c=regCheck(readTf(f));
+// grey out and move to the bottom: cards already used (in any squad) and tactics whose trait no unit in that squad has
+function tOpts(f){var e=f.elements,i,k,j,us=[],ts=[];
+ for(i=0;i<3;i++){us.push([]);ts.push([]);for(k=0;k<4;k++)us[i].push(e["q"+i+"u"+k].value);for(k=0;k<12;k++)ts[i].push(e["q"+i+"t"+k].value)}
+ var where=function(L,n,si,sk){for(var a=0;a<3;a++)for(var b=0;b<L[a].length;b++)if((a!==si||b!==sk)&&L[a][b]&&cname(L[a][b])===n)return a;return-1};
+ var order=function(s){var cur=s.value;[].slice.call(s.options,1).sort(function(a,b){return(a.disabled-b.disabled)||(a.dataset.i-b.dataset.i)}).forEach(function(o){s.appendChild(o)});s.value=cur};
+ var why=function(a,si){return a===si?"already chosen":"in "+qn({n:e["q"+a+"n"].value.trim()},a)};
+ for(i=0;i<3;i++){var tr={},open=false;us[i].forEach(function(u){if(!u)return;if(!UT[u])open=true;else UT[u].forEach(function(x){tr[x]=1})});
+  for(k=0;k<4;k++){var s=e["q"+i+"u"+k];for(j=1;j<s.options.length;j++){var o=s.options[j],a=o.value===s.value?-1:where(us,cname(o.value),i,k);
+    if(a===i&&isMP(o.value))a=-1; // a Mass Produced unit can repeat inside its own squad
+    o.disabled=a>=0;o.textContent=a>=0?"⬜ "+o.dataset.n+" ("+why(a,i)+")":o.dataset.n}order(s)}
+  for(k=0;k<12;k++){var t=e["q"+i+"t"+k];for(j=1;j<t.options.length;j++){var p=t.options[j],r=p.dataset.r,need=!!r&&!open&&!tr[r],b=p.value===t.value?-1:where(ts,cname(p.value),i,k);
+    p.disabled=need||b>=0;p.textContent=need?"⬜ "+p.dataset.n+" (needs "+r+")":b>=0?"⬜ "+p.dataset.n+" ("+why(b,i)+")":p.dataset.l}order(t)}}}
+function tChk(){var f=$("#tf");if(!f)return null;tOpts(f);var c=regCheck(readTf(f));
  f.querySelectorAll("select[data-k=t]").forEach(function(s){s.className=ty(s.value)?"ty-"+ty(s.value):""});
  c.sq.forEach(function(p,i){var e=$("#tchk-"+i);e.textContent=p.length?p.join("\n"):"Squad is valid.";e.className="chk"+(p.length?"":" ok")});
  var a=$("#tchk-all");a.textContent=c.all.length?c.all.join("\n"):(c.ok?"Registration is valid.":"");a.className="chk"+(c.all.length?"":" ok");return c}
