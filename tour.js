@@ -1,0 +1,111 @@
+// Tournament mode: game formats, Challenger Cup registrations (S.tsq) and their checks.
+// Loaded before app.js; everything here runs only when called from app.js or from these listeners.
+var FMT={
+ fr:{n:"Friendly",play:{u:3,t:9},tie:"last"}, // VP tie: last player to activate wins
+ cc:{n:"Challenger Cup",reg:{sq:3,u:4,t:12},play:{u:3,t:9},rounds:["1","2","3"],cut:["T8","T4","F"],tie:{swiss:"draw",cut:"second"}}
+};
+var RDN={"1":"Round 1","2":"Round 2","3":"Round 3","T8":"Top 8","T4":"Top 4","F":"Final"};
+var tse=null,hft="",sft="";
+function gfmt(g){return g.fmt||(g.mode==="tour"?"cc":"fr")}
+function isCut(rd){return FMT.cc.cut.indexOf(rd)>=0}
+function gtype(g){var f=gfmt(g);return FMT[f].n+(f==="cc"&&g.rd?" · "+RDN[g.rd]:"")}
+function win(g){var a=g.red.v,b=g.blue.v;
+ if(typeof a==="number"&&typeof b==="number"){if(a!==b)return a>b?"red":"blue";
+  var f=gfmt(g);if(f==="fr")return g.last||"draw";if(isCut(g.rd))return g.sec||"draw";return "draw"}
+ return g.w||""}
+// a card's name without its pack number, so reprints count as the same card
+function cname(n){return String(n||"").replace(/ \[[A-Z0-9]+-U\d+A?\]$/,"").replace(/ \([A-Z0-9]+-T\d+\)$/,"")}
+function isMP(u){return!!UT[u]&&UT[u].indexOf("Mass Produced")>=0}
+function tsBy(id){var L=S.tsq||[];for(var i=0;i<L.length;i++)if(L[i].id===id)return L[i];return null}
+function regFor(ts,rd){var r=typeof ts==="string"?tsBy(ts):ts;if(!r||!rd)return null;var k=isCut(rd)?"c":"r";
+ for(var i=0;i<r.regs.length;i++)if(r.regs[i][k]===rd)return r.regs[i];return null}
+function qn(q,i){return q.n||"Squad "+(i+1)}
+// trait rule: every tactic with a trait needs a unit with that trait
+function traitProbs(us,ts,who){var p=[],open=us.some(function(u){return!UT[u]});
+ ts.forEach(function(t){var r=ctr(t);if(r&&!open&&!us.some(function(u){return UT[u].indexOf(r)>=0}))p.push(t+" needs the trait "+r+" from one of "+who+" units.")});return p}
+function regCheck(reg){var F=FMT[reg.fmt||"cc"].reg,out={sq:[],all:[]},U={},T={};
+ reg.regs.forEach(function(q,i){var p=[],us=q.u.filter(Boolean),ts=q.t.filter(Boolean),uc={},tc={};
+  if(us.length!==F.u)p.push("Choose "+F.u+" units ("+us.length+" so far).");
+  if(ts.length!==F.t)p.push("Choose "+F.t+" tactics cards ("+ts.length+" so far).");
+  us.forEach(function(u){var k=cname(u);uc[k]=(uc[k]||0)+1;if(uc[k]===2&&!isMP(u))p.push(k+" can only be in a squad once because it isn’t Mass Produced.");(U[k]=U[k]||{mp:isMP(u),q:[]});if(U[k].q.indexOf(i)<0)U[k].q.push(i)});
+  ts.forEach(function(t){var k=cname(t);tc[k]=(tc[k]||0)+1;if(tc[k]===2)p.push(k+" is chosen more than once.");(T[k]=T[k]||[]);if(T[k].indexOf(i)<0)T[k].push(i)});
+  out.sq.push(p.concat(traitProbs(us,ts,"this squad’s")))});
+ var nm=function(a){return a.map(function(i){return qn(reg.regs[i],i)}).join(" and ")};
+ Object.keys(U).forEach(function(k){var o=U[k];if(o.q.length>1)out.all.push(k+" is in "+nm(o.q)+(o.mp?". A named Mass Produced unit can be in only one registered squad.":". Units can’t be repeated across registered squads."))});
+ Object.keys(T).forEach(function(k){if(T[k].length>1)out.all.push(k+" is in "+nm(T[k])+". Tactics cards can’t be repeated across registered squads.")});
+ var slot=function(key,list){list.forEach(function(rd){var n=reg.regs.filter(function(q){return q[key]===rd}).length;if(n!==1)out.all.push(RDN[rd]+" needs exactly one squad ("+(n?n+" assigned":"none assigned")+").")})};
+ slot("r",FMT.cc.rounds);slot("c",FMT.cc.cut);
+ out.ok=!out.all.length&&out.sq.every(function(p){return!p.length});return out}
+function tsOk(r){return regCheck(r).ok}
+function tsGames(id){return S.games.filter(function(g){return g.red.ts===id||g.blue.ts===id})}
+function tsRec(id,q){var r={n:0,w:0,l:0,d:0};S.games.forEach(function(g){var z=win(g);["red","blue"].forEach(function(c){if(g[c].ts!==id)return;if(q&&regFor(id,g.rd)!==q)return;r.n++;if(z===c)r.w++;else if(z==="draw")r.d++;else if(z)r.l++})});return r}
+// how often each card of a registered squad was left out of the 3 + 9 actually played
+function leftOut(reg,q){var m={},n=0;S.games.forEach(function(g){["red","blue"].forEach(function(c){var x=g[c];if(x.ts!==reg.id||regFor(reg,g.rd)!==q)return;n++;
+ var rest=x.u.concat(x.t);q.u.concat(q.t).forEach(function(k){var j=rest.indexOf(k);if(j>=0)rest.splice(j,1);else m[k]=(m[k]||0)+1})})});
+ return{n:n,top:Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b)}).slice(0,4).map(function(k){return cname(k)+" ×"+m[k]})}}
+function rdSel(name,list,v){return '<select name="'+name+'">'+list.map(function(rd){return '<option value="'+rd+'"'+(rd===v?" selected":"")+'>'+RDN[rd]+'</option>'}).join("")+'</select>'}
+function chips(a){return a.map(function(n){return '<span class="chip ty-'+ty(n)+'">'+esc(n)+"</span>"}).join("")}
+
+function vTour(){
+ if(tse!==null){var r=tsBy(tse);
+  var pan=[0,1,2].map(function(i){var h="",k;for(k=0;k<4;k++)h+='<div class="ur">'+sel("q"+i+"u"+k,S.lib.u,"Unit "+(k+1))+'</div>';var tt="";for(k=0;k<12;k++)tt+=selT("q"+i+"t"+k,S.lib.t,"Card "+(k+1));
+   return '<section class="side tsq"><h3>Squad '+(i+1)+'</h3><label>Squad name<input name="q'+i+'n" autocomplete="off" placeholder="For example Zeon swarm"></label><div class="top"><label>Swiss round'+rdSel("q"+i+"r",FMT.cc.rounds,FMT.cc.rounds[i])+'</label><label>Top cut'+rdSel("q"+i+"c",FMT.cc.cut,FMT.cc.cut[i])+'</label></div>'
+   +(S.squads.length?'<label>Start from a saved squad<select data-a="tfrom" data-q="'+i+'"><option value="">Pick a saved squad (optional)</option>'+S.squads.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>'}).join("")+'</select></label>':'')
+   +'<fieldset><legend>Units (4)</legend>'+h+'</fieldset><fieldset><legend>Tactics cards (12)</legend>'+tt+'</fieldset><p class="chk" id="tchk-'+i+'"></p></section>'}).join("");
+  return '<h2>'+(r?"Edit registration":"New registration")+'</h2><form id="tf"><div class="top"><label>Registration name<input name="tn" required autocomplete="off" placeholder="For example Challenger Cup, March"></label><label>Format<select name="tfmt"><option value="cc">Challenger Cup</option></select></label></div>'
+  +'<p class="mute">Register 3 squads of 4 units and 12 tactics cards. Give each squad one Swiss round and one top-cut game. No unit or tactics card can be in more than one squad, and a named Mass Produced unit can be in only one squad. Every trait card needs a unit with that trait in its squad.</p><p class="key">Tactics cards: <b class="ty-A">Attack</b><b class="ty-C">Command</b><b class="ty-R">Response</b></p><p class="chk" id="tchk-all"></p><div class="tsqs">'+pan+'</div><label>Notes<textarea name="tnote" class="note" placeholder="Meta notes, matchups, plans for each round"></textarea></label><div class="acts"><button class="go">Save registration</button> <button type="button" class="sm" data-a="tscancel">Cancel</button></div></form>'}
+ var h='<h2>Tournament squads</h2><p class="mute">Register your 3 Challenger Cup squads here (4 units and 12 tactics cards each), then pick the registration when you log a Challenger Cup game. You can save a registration before it’s finished, but it can’t be used in Log game until it’s valid.</p><button class="go" data-a="tsnew">New registration</button>';
+ var L=S.tsq||[];if(!L.length)return h+'<p class="empty">No registrations yet.</p>';
+ return h+L.map(function(r){var ok=tsOk(r);return '<article class="game sq"><div class="gh"><strong>'+esc(r.name)+'</strong><span class="'+(ok?"rec":"bad")+'">'+(ok?"Valid":"Not valid")+'</span><span class="rec">'+recTxt(tsRec(r.id))+'</span><button class="sm" data-a="tsedit" data-i="'+r.id+'">Edit</button><button class="sm" data-a="tscopy" data-i="'+r.id+'">Copy</button><button class="sm" data-a="tsdel" data-i="'+r.id+'">'+(arm==="t"+r.id?"Sure?":"Delete")+'</button></div>'
+  +'<div class="tsl">'+r.regs.map(function(q,i){var lo=leftOut(r,q);return '<div class="tsc"><p><b>'+esc(qn(q,i))+'</b> <span class="pill">'+RDN[q.r]+'</span> <span class="pill">'+RDN[q.c]+'</span></p><p class="rec">'+recTxt(tsRec(r.id,q))+'</p><p>'+q.u.filter(Boolean).map(up).join("<br>")+'</p><p>'+chips(q.t.filter(Boolean))+'</p>'+(lo.n&&lo.top.length?'<p class="mute">Left out most: '+lo.top.map(esc).join(", ")+'</p>':'')+'</div>'}).join("")+'</div>'
+  +(r.note?'<p class="gnote">'+esc(r.note)+'</p>':'')+'</article>'}).join("")}
+function readTf(f){var e=f.elements,g=function(n){return e[n]?e[n].value.trim():""};
+ return{name:g("tn"),fmt:g("tfmt")||"cc",note:g("tnote"),regs:[0,1,2].map(function(i){var u=[],t=[],k;for(k=0;k<4;k++)u.push(g("q"+i+"u"+k));for(k=0;k<12;k++)t.push(g("q"+i+"t"+k));return{n:g("q"+i+"n"),r:g("q"+i+"r"),c:g("q"+i+"c"),u:u.filter(Boolean),t:t.filter(Boolean)}})}}
+function fillTs(){var r=tsBy(tse),f=$("#tf");if(!r||!f)return;var e=f.elements;e.tn.value=r.name||"";e.tfmt.value=r.fmt||"cc";e.tnote.value=r.note||"";
+ r.regs.forEach(function(q,i){e["q"+i+"n"].value=q.n||"";e["q"+i+"r"].value=q.r;e["q"+i+"c"].value=q.c;var k;for(k=0;k<4;k++)e["q"+i+"u"+k].value=q.u[k]||"";for(k=0;k<12;k++)e["q"+i+"t"+k].value=q.t[k]||""})}
+function tChk(){var f=$("#tf");if(!f)return null;var c=regCheck(readTf(f));
+ f.querySelectorAll("select[data-k=t]").forEach(function(s){s.className=ty(s.value)?"ty-"+ty(s.value):""});
+ c.sq.forEach(function(p,i){var e=$("#tchk-"+i);e.textContent=p.length?p.join("\n"):"Squad is valid.";e.className="chk"+(p.length?"":" ok")});
+ var a=$("#tchk-all");a.textContent=c.all.length?c.all.join("\n"):(c.ok?"Registration is valid.":"");a.className="chk"+(c.all.length?"":" ok");return c}
+
+// Log game: Challenger Cup pool (the round's 4 + 12, untick 1 unit and 3 tactics)
+function poolReg(c){var f=$("#gf");if(!f||f.elements.fmt.value!=="cc")return null;var s=f.elements[c+"ts"];if(!s||!s.value)return null;var r=tsBy(s.value);return r&&tsOk(r)?regFor(r,f.elements.rd.value):null}
+function refreshPool(c,u,t){var f=$("#gf");if(!f)return;var q=poolReg(c),pe=$("#pool-"+c),me=$("#man-"+c);
+ if(!q){pe.hidden=true;pe.innerHTML="";pe.dataset.k="";me.hidden=false;return}
+ var key=f.elements[c+"ts"].value+"|"+f.elements.rd.value;me.hidden=true;pe.hidden=false;if(pe.dataset.k===key&&!u)return;pe.dataset.k=key;
+ var ru=(u||q.u).slice(),rt=(t||q.t).slice(),on=function(rest,k){var j=rest.indexOf(k);if(j<0)return false;rest.splice(j,1);return true};
+ pe.innerHTML='<p class="mute">'+esc(q.n||"This round’s squad")+': untick the 1 unit and 3 tactics cards you didn’t play.</p><fieldset><legend>Units (3 of 4)</legend>'+q.u.map(function(n,i){return '<label class="pk"><input type="checkbox" name="pu-'+c+'-'+i+'" value="'+esc(n)+'"'+(on(ru,n)?" checked":"")+'> '+up(n)+'</label>'}).join("")
+ +'</fieldset><fieldset><legend>Tactics cards (9 of 12)</legend>'+q.t.map(function(n,i){return '<label class="pk ty-'+ty(n)+'"><input type="checkbox" name="pt-'+c+'-'+i+'" value="'+esc(n)+'"'+(on(rt,n)?" checked":"")+'> '+(EM[ty(n)]||"")+esc(n)+'</label>'}).join("")+'</fieldset>'}
+function poolPick(c,k){return[].slice.call(document.querySelectorAll("#pool-"+c+" input[name^=p"+k+"-]:checked")).map(function(x){return x.value})}
+function poolDeck(c){var f=$("#gf"),p=[],us=poolPick(c,"u"),ts=poolPick(c,"t");
+ var ps=f.elements[c+"p"],pn=f.elements[c+"pn"];pn.hidden=ps.value!=="__new";if(!(ps.value==="__new"?pn.value.trim():ps.value))p.push("Choose a player or enter a new name.");
+ if(us.length!==3)p.push("Tick 3 units ("+us.length+" ticked).");if(ts.length!==9)p.push("Tick 9 tactics cards ("+ts.length+" ticked).");
+ p=p.concat(traitProbs(us,ts,"your chosen"));
+ var id=f.elements[c+"ts"].value,rd=f.elements.rd.value,dup=S.games.filter(function(g){return g.id!==ge&&g.rd===rd&&(g.red.ts===id||g.blue.ts===id)})[0];
+ var e=$("#chk-"+c);e.textContent=(p.length?p.join("\n"):"Deck is valid.")+(dup?"\nNote: "+RDN[rd]+" for this registration is already logged ("+dup.d+").":"");e.className="chk"+(p.length?"":" ok");return p}
+// show the right squad source and tie question for the game type
+function fmtUI(){var f=$("#gf");if(!f)return;var cc=f.elements.fmt.value==="cc";$("#rdw").hidden=!cc;
+ ["red","blue"].forEach(function(c){var a=$("#sqw-"+c),b=$("#tsw-"+c);if(a)a.hidden=cc;if(b)b.hidden=!cc;refreshPool(c);deck(c)})}
+
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.t){tse=null;return}
+ var a=b.dataset.a,i=b.dataset.i;
+ if(a==="tsnew"){tse="";go("tour")}
+ if(a==="tsedit"){tse=i;go("tour")}
+ if(a==="tscancel"){tse=null;go("tour")}
+ if(a==="tscopy"){var r=tsBy(i),c=JSON.parse(JSON.stringify(r));c.id=ago()+"c";c.m=now();c.name=r.name+" (copy)";S.tsq.push(c);save();tse=c.id;go("tour","Copied. Change it and save.")}
+ if(a==="tsdel"){if(arm!=="t"+i){arm="t"+i;return R()}S.del[i]=now();S.tsq=S.tsq.filter(function(r){return r.id!==i});arm="";save();say("Deleted.");R()}
+});
+document.addEventListener("change",function(e){var t=e.target;
+ if(t.id==="hft"){hft=t.value;return R()}
+ if(t.id==="sft"){sft=t.value;return R()}
+ if(t.form&&t.form.id==="tf"){if(t.dataset.a==="tfrom"){var s=sqBy(t.value),f=t.form,q=t.dataset.q,k;if(s){for(k=0;k<4;k++)f.elements["q"+q+"u"+k].value=s.u[k]||"";for(k=0;k<12;k++)f.elements["q"+q+"t"+k].value=s.t[k]||"";if(!f.elements["q"+q+"n"].value)f.elements["q"+q+"n"].value=s.name}t.value=""}tChk();return}
+ if(t.form&&t.form.id==="gf"){if(t.name==="fmt")return fmtUI();
+  if(t.name==="rd"){refreshPool("red");refreshPool("blue");deck("red");deck("blue");return}
+  var m=/^(red|blue)ts$/.exec(t.name);if(m){refreshPool(m[1]);deck(m[1]);return}
+  m=/^p[ut]-(red|blue)-\d+$/.exec(t.name);if(m)deck(m[1])}
+});
+document.addEventListener("submit",function(e){var f=e.target;if(f.id!=="tf")return;e.preventDefault();
+ var r=readTf(f),c=regCheck(r);r.id=tse||ago();r.m=now();if(!r.note)delete r.note;
+ if(tse)S.tsq=S.tsq.map(function(x){return x.id===tse?r:x});else S.tsq.push(r);
+ tse=null;save();go("tour",c.ok?"Registration saved.":"Saved, but it isn’t valid yet. Fix the problems before using it in Log game.")});

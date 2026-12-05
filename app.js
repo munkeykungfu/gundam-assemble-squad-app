@@ -32,10 +32,9 @@ SEED.sort(function(a,b){return a.localeCompare(b)});
 function ctr(n){var m=/\(([A-Z0-9]+-T\d+)\)$/.exec(n);return m&&CT[m[1]]||""}
 function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){var t=ty(x);return '<option value="'+esc(x)+'" data-t="'+t+'" data-r="'+esc(ctr(x))+'" data-l="'+esc((EM[t]||"")+x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+(EM[t]||"")+esc(x)+'</option>'}).join("")+'</select>'}
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
-function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":(g.mode!=="tour"&&g.last)||"draw";return g.w||""}
 function vSt(){
- var G=S.games;
- if(!G.length)return '<h2>Stats</h2><p class="empty">Stats appear once you have logged a game.</p>';
+ var G=S.games.filter(function(g){return!sft||gfmt(g)===sft});
+ if(!G.length)return '<h2>Stats</h2><p class="empty">'+(S.games.length?"No games of this type yet.":"Stats appear once you have logged a game.")+'</p>';
  var P={},U={},T={},Z={},tv=0,tn=0,rw=0,bw=0,dw=0;
  var bump=function(m,k,w){if(!k)return{v:0,vn:0};var o=m[k]||(m[k]={n:0,w:0,v:0,vn:0});o.n++;if(w)o.w++;return o};
  G.forEach(function(g){var w=win(g),a=g.red.v,b=g.blue.v;
@@ -81,14 +80,14 @@ function dbRender(){
 function lbx(){var x=$("#lb");if(x)x.remove()}
 function lb(k){var e=dbAll().filter(function(x){return x.k===k})[0];if(!e)return;lbx();var d=document.createElement("div");d.id="lb";d.setAttribute("role","dialog");d.setAttribute("aria-label",e.name);
  d.innerHTML='<div class="lbi"><img alt="'+esc(e.name)+'" loading="lazy" src="'+e.img+'"><p><b>'+esc(e.name)+'</b> <span class="pill">'+e.k+'</span></p><p class="mute">'+(e.tr.length?e.tr.map(function(x){return '<span class="tg '+x.f+'">'+esc(x.n)+"</span>"}).join(" "):"No trait")+'</p><button class="sm" data-a="lbx">Close</button></div>';document.body.appendChild(d)}
-S.squads=S.squads||[];S.lib.p=S.lib.p||[];S.del=S.del||{};
+S.squads=S.squads||[];S.tsq=S.tsq||[];S.lib.p=S.lib.p||[];S.del=S.del||{};
 function now(){return Date.now()}
 function mergeData(a,b){var del={},k;[a.del||{},b.del||{}].forEach(function(d){for(k in d)if(!(del[k]>=d[k]))del[k]=d[k]});
  var un=function(x,y){var m={},o=[];(x||[]).concat(y||[]).forEach(function(it){var c=m[it.id];if(!c){m[it.id]=it;o.push(it.id)}else if((it.m||0)>(c.m||0))m[it.id]=it});return o.map(function(i){return m[i]}).filter(function(it){return!(del[it.id]>=(it.m||0))})};
- var r=JSON.parse(JSON.stringify((b.libm||0)>(a.libm||0)?b:a));r.games=un(a.games,b.games);r.squads=un(a.squads,b.squads);r.del=del;
+ var r=JSON.parse(JSON.stringify((b.libm||0)>(a.libm||0)?b:a));r.games=un(a.games,b.games);r.squads=un(a.squads,b.squads);r.tsq=un(a.tsq,b.tsq);r.del=del;
  r.lib.p=(a.lib.p||[]).slice();(b.lib.p||[]).forEach(function(n){if(r.lib.p.indexOf(n)<0)r.lib.p.push(n)});return r}
 var ge="",sqe=null,hfp="",hfs="";
-function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return[];
+function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return[];if(c!=="sq"&&poolReg(c))return poolDeck(c);
  var us=[0,1,2].map(function(i){return f.elements[c+"u"+i].value}).filter(Boolean),p=[],n=0,i,j;
  var open=us.some(function(u){return!UT[u]});
  var has=function(r){return open||us.some(function(u){return UT[u].indexOf(r)>=0})};
@@ -114,7 +113,7 @@ function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return
  return p}
 function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){var t=ty(x);return '<option value="'+esc(x)+'" data-t="'+t+'" data-r="'+esc(ctr(x))+'" data-l="'+esc((EM[t]||"")+x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+(EM[t]||"")+esc(x)+'</option>'}).join("")+'</select>'}
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
-function win(g){var a=g.red.v,b=g.blue.v;if(typeof a==="number"&&typeof b==="number")return a>b?"red":b>a?"blue":(g.mode!=="tour"&&g.last)||"draw";return g.w||""}
+function ftSel(id,v){return '<select id="'+id+'"><option value="">All game types</option>'+Object.keys(FMT).map(function(k){return '<option value="'+k+'"'+(k===v?" selected":"")+'>'+FMT[k].n+'</option>'}).join("")+'</select>'}
 function sqBy(id){for(var i=0;i<S.squads.length;i++)if(S.squads[i].id===id)return S.squads[i];return null}
 function sqRec(id){var r={n:0,w:0,l:0,d:0};S.games.forEach(function(g){var z=win(g);["red","blue"].forEach(function(c){if(g[c].sq!==id)return;r.n++;if(z===c)r.w++;else if(z==="draw")r.d++;else if(z)r.l++})});return r}
 function recTxt(r){return r.n?r.n+(r.n===1?" game":" games")+": "+r.w+" won, "+r.l+" lost"+(r.d?", "+r.d+" drawn":""):"Not played yet"}
@@ -127,23 +126,24 @@ function same(a,b){return a.length===b.length&&a.slice().sort().join("|")===b.sl
 function vLog(){
  var g=ge&&S.games.filter(function(x){return x.id===ge})[0];
  var side=function(c,n){var h='<section class="side '+c+'"><h3>'+n+' player</h3><div class="pv"><label>Player'+selP(c)+'<input name="'+c+'pn" placeholder="New player name" autocomplete="off" hidden></label><label>VP<input type="number" name="'+c+'v" min="0" step="1" inputmode="numeric" required></label></div>';
-  h+=S.squads.length?'<label>Saved squad<select name="'+c+'sq" data-a="usq" data-c="'+c+'"><option value="">Pick a saved squad (optional)</option>'+S.squads.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>'}).join("")+'</select></label>':'';
-  return h+'<fieldset><legend>Units (3)</legend>'+units([],c)+'</fieldset><fieldset><legend>Tactics cards (9)</legend>'+cards(c)+'</fieldset><p class="chk" id="chk-'+c+'"></p></section>'};
- return '<h2>'+(g?"Edit game":"New game")+'</h2>'+(S.lib.t.length&&S.lib.s.length?'':'<p class="mute">The tactics card or scenario dropdown is empty. Add names on the Backup and lists tab first.</p>')+'<form id="gf"><div class="top"><label>Date<input type="date" name="d" value="'+today()+'" required></label><label>Scenario'+sel("s",S.lib.s,"Choose scenario")+'</label></div><div id="scr" class="scr" hidden></div><div class="top"><label>Game type<select name="mode"><option value="std">Standard or casual</option><option value="tour">Tournament round</option></select></label><label id="lastw" hidden>Tied on VP: who acted last?<select name="last"><option value="">Choose player</option><option value="red">Red player</option><option value="blue">Blue player</option></select></label></div><p class="mute">The player with the most VP wins. If VP are tied, the last player to act wins a standard or casual game; a tournament round is a draw. Pick a saved squad, or pick units first: a card with a trait needs a unit with that trait.</p><p class="key">Tactics cards: <b class="ty-A">Attack</b><b class="ty-C">Command</b><b class="ty-R">Response</b></p><p id="wb" class="wb" role="status"></p><div class="sides">'+side("red","Red")+side("blue","Blue")+'</div><label>Notes<textarea name="note" class="note" placeholder="Key moments, house rules, what to try next time"></textarea></label><div class="acts"><button class="go">'+(g?"Save changes":"Save game")+'</button>'+(g?' <button type="button" class="sm" data-a="gcancel">Cancel</button>':'')+'</div></form>'}
+  h+='<div id="tsw-'+c+'" hidden>'+((S.tsq||[]).some(tsOk)?'<label>Registered squads<select name="'+c+'ts"><option value="">Not registered: enter the squad by hand</option>'+S.tsq.filter(tsOk).map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>'}).join("")+'</select></label>':'<p class="mute">No valid registrations yet. Add them on the Tournament tab, or enter the squad by hand.</p>')+'</div>';
+  h+=S.squads.length?'<label id="sqw-'+c+'">Saved squad<select name="'+c+'sq" data-a="usq" data-c="'+c+'"><option value="">Pick a saved squad (optional)</option>'+S.squads.map(function(q){return '<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>'}).join("")+'</select></label>':'';
+  return h+'<div id="pool-'+c+'" class="pool" hidden></div><div id="man-'+c+'"><fieldset><legend>Units (3)</legend>'+units([],c)+'</fieldset><fieldset><legend>Tactics cards (9)</legend>'+cards(c)+'</fieldset></div><p class="chk" id="chk-'+c+'"></p></section>'};
+ return '<h2>'+(g?"Edit game":"New game")+'</h2>'+(S.lib.t.length&&S.lib.s.length?'':'<p class="mute">The tactics card or scenario dropdown is empty. Add names on the Backup and lists tab first.</p>')+'<form id="gf"><div class="top"><label>Game type<select name="fmt"><option value="fr">Friendly</option><option value="cc">Challenger Cup</option></select></label><label id="rdw" hidden>Round'+'<select name="rd"><option value="">Choose round</option>'+FMT.cc.rounds.concat(FMT.cc.cut).map(function(r){return '<option value="'+r+'">'+RDN[r]+'</option>'}).join("")+'</select></label></div><div class="top"><label>Date<input type="date" name="d" value="'+today()+'" required></label><label>Scenario'+sel("s",S.lib.s,"Choose scenario")+'</label></div><div id="scr" class="scr" hidden></div><div class="top"><label id="lastw" hidden><span id="lastq">Tied on VP: who activated last?</span><select name="last"><option value="">Choose player</option><option value="red">Red player</option><option value="blue">Blue player</option></select></label></div><p class="mute">The player with the most VP wins. On a VP tie, the last player to activate wins a Friendly game, a Challenger Cup Swiss round is a draw, and in the Challenger Cup top cut the player who took the second turn wins. Pick a saved or registered squad, or pick units first: a card with a trait needs a unit with that trait.</p><p class="key">Tactics cards: <b class="ty-A">Attack</b><b class="ty-C">Command</b><b class="ty-R">Response</b></p><p id="wb" class="wb" role="status"></p><div class="sides">'+side("red","Red")+side("blue","Blue")+'</div><label>Notes<textarea name="note" class="note" placeholder="Key moments, house rules, what to try next time"></textarea></label><div class="acts"><button class="go">'+(g?"Save changes":"Save game")+'</button>'+(g?' <button type="button" class="sm" data-a="gcancel">Cancel</button>':'')+'</div></form>'}
 function fillLog(){var g=S.games.filter(function(x){return x.id===ge})[0],f=$("#gf");if(!g||!f)return;
- f.elements.d.value=g.d||"";f.elements.s.value=g.s||"";f.elements.note.value=g.note||"";f.elements.mode.value=g.mode||"std";f.elements.last.value=g.last||"";
+ f.elements.d.value=g.d||"";f.elements.s.value=g.s||"";f.elements.note.value=g.note||"";f.elements.fmt.value=gfmt(g);f.elements.rd.value=g.rd||"";f.elements.last.value=(isCut(g.rd)?g.sec:g.last)||"";fmtUI();
  ["red","blue"].forEach(function(c){var x=g[c],ps=f.elements[c+"p"];ps.value=x.p;if(ps.value!==x.p){ps.value="__new";f.elements[c+"pn"].value=x.p}
-  f.elements[c+"v"].value=x.v==null?"":x.v;if(x.sq&&f.elements[c+"sq"])f.elements[c+"sq"].value=x.sq;fillSide(f,c,x.u,x.t)})}
+  f.elements[c+"v"].value=x.v==null?"":x.v;if(x.sq&&f.elements[c+"sq"])f.elements[c+"sq"].value=x.sq;fillSide(f,c,x.u,x.t);if(x.ts&&f.elements[c+"ts"]){f.elements[c+"ts"].value=x.ts;refreshPool(c,x.u,x.t)}})}
 
 function vHist(){
  if(!S.games.length)return '<h2>History</h2><p class="empty">No games yet. Log your first game on the Log game tab.</p>';
- var g=S.games.filter(function(x){return(!hfp||x.red.p===hfp||x.blue.p===hfp)&&(!hfs||x.red.sq===hfs||x.blue.sq===hfs)}).sort(function(a,b){return b.d<a.d?-1:b.d>a.d?1:b.id<a.id?-1:1});
- var sd=function(c,x,z){var q=x.sq&&sqBy(x.sq);return '<div class="hs '+c+(z===c?" won":"")+'"><b>'+esc(x.p)+"</b>"+(z===c?' <i class="tag">Winner</i>':"")+(x.v!=null?" <strong>"+x.v+" VP</strong>":"")+(q?'<p class="sqn">Squad: '+esc(q.name)+"</p>":"")+(x.u.length?"<p>"+x.u.map(up).join("<br>")+"</p>":"")+(x.t.length?"<p>"+x.t.map(function(n){return '<span class="chip ty-'+ty(n)+'">'+esc(n)+"</span>"}).join("")+"</p>":"")+"</div>"};
- var pl=plist(),filt='<div class="filt"><label>Player<select id="hfp"><option value="">All players</option>'+pl.map(function(p){return '<option'+(p===hfp?" selected":"")+'>'+esc(p)+'</option>'}).join("")+'</select></label>'+(S.squads.length?'<label>Squad<select id="hfs"><option value="">All squads</option>'+S.squads.map(function(q){return '<option value="'+esc(q.id)+'"'+(q.id===hfs?" selected":"")+'>'+esc(q.name)+'</option>'}).join("")+'</select></label>':'')+'</div>';
+ var g=S.games.filter(function(x){return(!hft||gfmt(x)===hft)&&(!hfp||x.red.p===hfp||x.blue.p===hfp)&&(!hfs||x.red.sq===hfs||x.blue.sq===hfs)}).sort(function(a,b){return b.d<a.d?-1:b.d>a.d?1:b.id<a.id?-1:1});
+ var G0,sd=function(c,x,z){var q=x.sq&&sqBy(x.sq);return '<div class="hs '+c+(z===c?" won":"")+'"><b>'+esc(x.p)+"</b>"+(z===c?' <i class="tag">Winner</i>':"")+(x.v!=null?" <strong>"+x.v+" VP</strong>":"")+(q?'<p class="sqn">Squad: '+esc(q.name)+"</p>":"")+(x.ts&&tsBy(x.ts)?'<p class="sqn">Registration: '+esc(tsBy(x.ts).name)+(regFor(x.ts,G0.rd)&&regFor(x.ts,G0.rd).n?" · "+esc(regFor(x.ts,G0.rd).n):"")+"</p>":"")+(x.u.length?"<p>"+x.u.map(up).join("<br>")+"</p>":"")+(x.t.length?"<p>"+x.t.map(function(n){return '<span class="chip ty-'+ty(n)+'">'+esc(n)+"</span>"}).join("")+"</p>":"")+"</div>"};
+ var pl=plist(),filt='<div class="filt"><label>Game type'+ftSel("hft",hft)+'</label><label>Player<select id="hfp"><option value="">All players</option>'+pl.map(function(p){return '<option'+(p===hfp?" selected":"")+'>'+esc(p)+'</option>'}).join("")+'</select></label>'+(S.squads.length?'<label>Squad<select id="hfs"><option value="">All squads</option>'+S.squads.map(function(q){return '<option value="'+esc(q.id)+'"'+(q.id===hfs?" selected":"")+'>'+esc(q.name)+'</option>'}).join("")+'</select></label>':'')+'</div>';
  var sum="";if(hfp){var w=0,l=0,d=0;g.forEach(function(x){var z=win(x),c=x.red.p===hfp?"red":"blue";if(z===c)w++;else if(z==="draw")d++;else if(z)l++});sum='<p class="rec">'+esc(hfp)+": "+w+" won, "+l+" lost"+(d?", "+d+" drawn":"")+"</p>"}
  if(hfs)sum+='<p class="rec">'+esc((sqBy(hfs)||{}).name)+": "+recTxt(sqRec(hfs))+"</p>";
  return "<h2>History</h2>"+filt+sum+(g.length?"":'<p class="empty">No games match these filters.</p>')+g.map(function(x){
-  var z=win(x),w=(z==="draw"?"Draw":z==="red"?"Red won":z==="blue"?"Blue won":"")+(z&&z!=="draw"&&x.red.v===x.blue.v?" (tie-break)":"")+(x.mode==="tour"?" · Tournament":"");
+  var z=win(x),w=(z==="draw"?"Draw":z==="red"?"Red won":z==="blue"?"Blue won":"")+(z&&z!=="draw"&&x.red.v===x.blue.v?" (tie-break)":"")+(gfmt(x)==="cc"?" · "+gtype(x):"");G0=x;
   return '<article class="game"><div class="gh"><strong>'+esc(x.d)+"</strong><span>"+(x.s?scLink(x.s):'<span class="mute">No scenario</span>')+'</span><span class="win">'+w+'</span><button class="sm" data-a="gedit" data-i="'+x.id+'">Edit</button><button class="sm" data-a="gdel" data-i="'+x.id+'">'+(arm==="g"+x.id?"Sure?":"Delete")+'</button></div><div class="hg">'+sd("red",x.red,z)+sd("blue",x.blue,z)+"</div>"+(x.note?'<p class="gnote">'+esc(x.note)+"</p>":"")+"</article>"}).join("")}
 
 function vSq(){
@@ -154,7 +154,7 @@ function vSq(){
  return h+S.squads.map(function(q){var r=sqRec(q.id);return '<article class="game sq"><div class="gh"><strong>'+esc(q.name)+'</strong><span class="rec">'+recTxt(r)+'</span><button class="sm" data-a="sqedit" data-i="'+q.id+'">Edit</button><button class="sm" data-a="sqcopy" data-i="'+q.id+'">Copy</button><button class="sm" data-a="sqdel" data-i="'+q.id+'">'+(arm==="s"+q.id?"Sure?":"Delete")+'</button></div><p>'+q.u.map(up).join("<br>")+"</p><p>"+q.t.map(function(n){return '<span class="chip ty-'+ty(n)+'">'+esc(n)+"</span>"}).join("")+"</p>"+(q.note?'<p class="gnote">'+esc(q.note)+"</p>":"")+"</article>"}).join("")}
 function fillSq(){var q=sqBy(sqe),f=$("#sf");if(!q||!f)return;f.elements.sqn.value=q.name;f.elements.sqnote.value=q.note||"";fillSide(f,"sq",q.u,q.t)}
 
-function vStats(){var h=vSt(),pl=S.squads.filter(function(q){return sqRec(q.id).n});
+function vStats(){var h=vSt().replace("<h2>Stats</h2>",'<h2>Stats</h2><div class="filt"><label>Game type'+ftSel("sft",sft)+'</label></div>'),pl=S.squads.filter(function(q){return sqRec(q.id).n});
  if(!pl.length)return h;
  var s="<h2>Squads</h2><div class=\"bars\">"+pl.map(function(q){var r=sqRec(q.id),p=Math.round(r.w/r.n*100);return '<div class="br"><div class="bl">'+esc(q.name)+'</div><div class="bt"><i style="width:'+Math.max(3,p)+'%"></i></div><div class="bv">'+r.w+" of "+r.n+" won ("+p+"%)</div></div>"}).join("")+"</div>";
  return h.replace("<h2>Units</h2>",s+"<h2>Units</h2>")}
@@ -163,7 +163,7 @@ function vLib(){
  return '<h2>Cloud sync</h2><div id="cloud"><p class="mute">Cloud sync isn’t set up yet.</p></div><h2>Backup</h2><p class="mute">A backup file is an extra copy you can keep anywhere. Loading a backup replaces everything on this phone (and in the cloud copy if you are signed in).</p><div class="acts"><button class="go" data-a="dl">Download backup file</button> <label class="filebtn">Load backup file<input type="file" id="bf" accept=".json,application/json,text/plain"></label></div><details><summary>Copy and paste backup instead</summary><p class="mute">To move games from the old web app, open it, go to Lists and backup, tap Show backup, copy all the text, paste it here and tap Load pasted backup.</p><label>Backup text<textarea id="bk"></textarea></label><button class="sm" data-a="exp">Show backup</button> <button class="sm" data-a="imp">'+(arm==="imp"?"Sure? This replaces everything":"Load pasted backup")+'</button></details><h2>Lists</h2><p class="mute">One name per line. These fill the dropdowns for units, tactics cards and scenarios.</p><form id="lf"><div class="cols"><label>Units<textarea name="u">'+esc(S.lib.u.join("\n"))+'</textarea></label><label>Tactics cards<textarea name="t">'+esc(S.lib.t.join("\n"))+'</textarea></label><label>Scenarios<textarea name="s">'+esc(S.lib.s.join("\n"))+'</textarea></label></div><button class="go">Save lists</button></form>'}
 function load(txt){var x;try{x=JSON.parse(txt)}catch(e){x=null}
  if(!x||!x.lib||!Array.isArray(x.games))return say("That isn’t a valid backup. Use a file from Download backup file, or the full text from Show backup.");
- x.squads=x.squads||[];x.lib.p=x.lib.p||[];x.lib.u=x.lib.u||[];x.lib.t=x.lib.t||[];x.lib.s=x.lib.s||[];delete x.models;x.del=x.del||{};S=x;if(window.GAsync)GAsync.replaced();save();go("hist","Backup loaded: "+S.games.length+" games, "+S.squads.length+" squads.")}
+ x.squads=x.squads||[];x.tsq=x.tsq||[];x.lib.p=x.lib.p||[];x.lib.u=x.lib.u||[];x.lib.t=x.lib.t||[];x.lib.s=x.lib.s||[];delete x.models;x.del=x.del||{};S=x;if(window.GAsync)GAsync.replaced();save();go("hist","Backup loaded: "+S.games.length+" games, "+S.squads.length+" squads.")}
 function dl(){var b=new Blob([JSON.stringify(S)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gundam-assemble-backup-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);say("Backup file downloaded.")}
 
 // Scenario overviews (data in scenarios.js)
@@ -197,9 +197,10 @@ function scr(){var f=$("#gf"),e=$("#scr");if(!f||!e)return;var z=scnBy(f.element
  e.hidden=false;e.innerHTML='<span><b>Scoring:</b> '+z.vp.map(function(v){return esc(v[0])+" "+esc(v[1])}).join(" · ")+'</span><button type="button" class="sm" data-a="scni">Scenario details</button>'}
 
 function R(){
- $("#app").innerHTML=({log:vLog,hist:vHist,sq:vSq,stats:vStats,scn:vScn,db:vDb,lib:vLib})[tab]();
- if(tab==="log"){if(ge)fillLog();deck("red");deck("blue");vp();scr()}
+ $("#app").innerHTML=({log:vLog,hist:vHist,sq:vSq,tour:vTour,stats:vStats,scn:vScn,db:vDb,lib:vLib})[tab]();
+ if(tab==="log"){fmtUI();if(ge)fillLog();deck("red");deck("blue");vp();scr()}
  if(tab==="sq"&&sqe!==null){fillSq();deck("sq")}
+ if(tab==="tour"&&tse!==null){fillTs();tChk()}
  if(tab==="db")dbRender();
  if(tab==="lib"&&window.GAsync)GAsync.paint();
  document.querySelectorAll("#nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.t===tab)})}
@@ -245,10 +246,11 @@ document.addEventListener("change",function(e){var t=e.target;
 document.addEventListener("submit",function(e){
  e.preventDefault();var f=e.target,d=new FormData(f),v=function(n){return(d.get(n)||"").toString().trim()};
  if(f.id==="gf"){var pr=deck("red").concat(deck("blue"));if(pr.length)return say("Fix the deck problems shown under each player before saving.");
-  if(v("mode")==="std"&&v("redv")!==""&&v("redv")===v("bluev")&&!v("last"))return say("VP are tied: choose who acted last.");
-  var side=function(c,n){var u=pick(f,c,3,"u"),t=pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0){S.lib.p.push(pl)}
-   var o={p:pl||n,v:isNaN(vp)?null:vp,u:u,t:t},q=sqBy(v(c+"sq"));if(q&&same(q.u,u)&&same(q.t,t))o.sq=q.id;return o};
-  var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");g.mode=v("mode")||"std";if(g.mode==="std"&&g.red.v!=null&&g.red.v===g.blue.v)g.last=v("last");
+  var fm=v("fmt")||"fr",rd=fm==="cc"?v("rd"):"",tq=fm==="fr"||isCut(rd);if(fm==="cc"&&!rd)return say("Choose the Challenger Cup round.");
+  if(tq&&v("redv")!==""&&v("redv")===v("bluev")&&!v("last"))return say(fm==="fr"?"VP are tied: choose who activated last.":"VP are tied: choose who took the second turn.");
+  var side=function(c,n){var pq=poolReg(c),u=pq?poolPick(c,"u"):pick(f,c,3,"u"),t=pq?poolPick(c,"t"):pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0){S.lib.p.push(pl)}
+   var o={p:pl||n,v:isNaN(vp)?null:vp,u:u,t:t},q=sqBy(v(c+"sq"));if(pq)o.ts=v(c+"ts");else if(fm==="fr"&&q&&same(q.u,u)&&same(q.t,t))o.sq=q.id;return o};
+  var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");g.fmt=fm;g.mode=fm==="cc"?"tour":"std";if(rd)g.rd=rd;if(tq&&g.red.v!=null&&g.red.v===g.blue.v)g[fm==="fr"?"last":"sec"]=v("last");
   if(ge)S.games=S.games.map(function(x){return x.id===ge?g:x});else S.games.push(g);
   var was=ge;ge="";save();go("hist",was?"Game updated.":"Game saved.")}
  if(f.id==="sf"){var p2=deck("sq");if(p2.length)return say("Fix the squad problems shown before saving.");
@@ -258,11 +260,12 @@ document.addEventListener("submit",function(e){
  if(f.id==="lf"){S.lib.u=lines(v("u"));S.lib.t=lines(v("t"));S.lib.s=lines(v("s"));S.libm=now();save();go("lib","Lists saved.")}
 });
 function vp(){var f=$("#gf");if(!f)return;var a=f.elements.redv.value,b=f.elements.bluev.value,w="";
- var md=f.elements.mode.value,lt=f.elements.last.value,tie=a!==""&&b!==""&&+a===+b,pend=tie&&md==="std"&&!lt;$("#lastw").hidden=!(tie&&md==="std");
- if(a!==""&&b!==""){a=+a;b=+b;w=a>b?"red":b>a?"blue":md==="std"?(lt||""):"draw"}
+ var fm=f.elements.fmt.value,tq=fm==="fr"||isCut(f.elements.rd.value),lt=f.elements.last.value,tie=a!==""&&b!==""&&+a===+b,pend=tie&&tq&&!lt;$("#lastw").hidden=!(tie&&tq);
+ var qt=fm==="fr"?"who activated last":"who took the second turn";$("#lastq").textContent="Tied on VP: "+qt+"?";
+ if(a!==""&&b!==""){a=+a;b=+b;w=a>b?"red":b>a?"blue":tq?(lt||""):"draw"}
  ["red","blue"].forEach(function(c){var s=f.querySelector(".side."+c);s.classList.toggle("won",w===c);s.classList.toggle("lost",!!w&&w!=="draw"&&w!==c)});
  var e=$("#wb");
- if(pend){e.textContent="Tied at "+a+" VP: choose who acted last";e.className="wb win-draw"}
+ if(pend){e.textContent="Tied at "+a+" VP: choose "+qt;e.className="wb win-draw"}
  else if(!w){e.textContent="";e.className="wb"}
  else if(w==="draw"){e.textContent="Draw at "+a+" VP each";e.className="wb win-draw"}
  else{var ps=f.elements[w+"p"],nm=ps.value==="__new"?f.elements[w+"pn"].value.trim():ps.value;e.textContent="🏆 "+(nm||(w==="red"?"Red":"Blue")+" player")+(tie?" wins on the tie-break, "+a+" VP each":" wins, "+Math.max(a,b)+" VP to "+Math.min(a,b));e.className="wb win-"+w}}
