@@ -186,3 +186,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stro
 nav button[aria-current="true"] svg{color:var(--gold)}
 #msg{position:sticky;top:0;z-index:5;max-width:980px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top,0px)) 16px 6px;background:var(--bg)}
 #msg:empty{padding:0}
+.tr{display:flex;gap:8px;align-items:center}.tr select{flex:1;min-width:0}
+.ply{display:flex;gap:6px;align-items:center;font-size:.85rem;white-space:nowrap;margin:0 0 5px;cursor:pointer}.ply input{width:auto;margin:0}
+.pkr{display:flex;gap:8px;align-items:center}.pkr .pk{flex:1;min-width:0}.pkr .ply{margin:0}
+.svw{margin-top:10px}.svw input[name$=svn]{margin-top:6px}
+.chip.pld{outline:2px solid var(--gold);font-weight:600}
