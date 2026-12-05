@@ -153,3 +153,12 @@ details{margin:12px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 .kw{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:.8rem;font-weight:600;white-space:nowrap}
 .kw.en{background:var(--gold);color:#111;border-color:var(--gold)}
 .ab{font-size:.75rem;font-weight:700;border-radius:3px;padding:1px 6px;color:#fff}.ab-command{background:var(--cmd)}.ab-response{background:var(--rsp)}.ab-ongoing{background:#1f8a4c}
+/* Tournament mode */
+.tsqs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:12px 0}
+.tsq{background:var(--panel,#1c2838);border-color:var(--gold)}
+.tsl{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tsc{border-left:3px solid var(--gold);padding-left:10px}.tsc p{margin:4px 0}
+.bad{color:var(--atk);font-weight:600}
+.pool fieldset{display:grid;gap:4px}
+.pk{display:flex;gap:8px;align-items:center;margin:0;padding:6px 8px;border-radius:6px;background:var(--bg);cursor:pointer}
+.pk input{width:auto;margin:0;flex:none}.pk:has(input:not(:checked)){opacity:.5;text-decoration:line-through}
