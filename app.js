@@ -229,5 +229,6 @@ if(!S.v5){S.v5=1;save()}
 if(!S.v4){S.lib.t=SEEDT.slice();S.v4=1;save()}
 if(!S.v3){S.lib.u=SEED.slice();S.v3=1;save()}
 if(!S.v2){SC.forEach(function(n){if(S.lib.s.indexOf(n)<0)S.lib.s.push(n)});S.v2=1;save()}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 R();
