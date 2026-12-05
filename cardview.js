@@ -8,9 +8,12 @@ var st={list:[],i:0,f:0,z:1};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 // [Damage 2] style keywords become small tags
 function tx(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="kw">$1</span>')}
-function isU(k){return /-U/.test(k)}
+function isTok(k){var c=cd(k);return!!(c&&c.kind==="token")}
+function isU(k){return /-U/.test(k)&&!isTok(k)}
+function tokImg(k){return "https://global.bandai-hobby.net/en-others/site/gundam-assemble/images/othercard/card/img_card_"+k.toLowerCase()+"_en.webp"}
 function faces(k){var l=k.toLowerCase();
  if(isU(k))return[{n:"Card",src:HD+"unitlist/card/img_card_"+l+"_en.webp",th:"img/"+k+".jpg"},{n:"Rules",src:HD+"unitlist/card/img_card_front_"+l+"_en.webp"},{n:"Model",src:HD+"unitlist/unit/img_unit_"+l+".webp"}];
+if(isTok(k))return[{n:"Card",src:tokImg(k)}];
  return[{n:"Card",src:HD+"tacticscard/card/img_card_"+l+"_en.webp",th:"img/"+k+".jpg"}]}
 function cd(k){return(window.CD||{})[k]}
 // all searchable words for a card (weapon, ability and effect text)
@@ -22,11 +25,12 @@ function weap(w){var s=w.s||[];
   +(s.length?'<div class="cvst"><span><i>Timeline</i>'+esc(s[0])+'</span><span><i>Range</i>'+esc(s[1]==="SP"?"Special":s[1])+'</span><span><i>Strength</i>'+esc(s[2])+'</span></div>':"")
   +(w.e?'<p><em>Effect</em> '+tx(w.e)+'</p>':"")+(w.c?'<p><em class="crit">Critical</em> '+tx(w.c)+'</p>':"")+'</div>'}
 function info(k){var c=cd(k);if(!c)return'<p class="mute">No details for this card yet.</p>';var h="";
- if(isU(k))h+='<div class="cvhp"><span><i>HP</i>'+esc(c.hp)+'</span><span><i>VP</i>'+esc(c.vp)+'</span>'+(c.tl!=null?'<span><i>TL</i>'+esc(c.tl)+'</span>':"")+'</div>';
+ if(isTok(k)){h+='<p class="cvty">Token</p>';if(c.of&&cd(c.of))h+='<p><em>Placed by</em> <button class="tg" data-cv="go" data-v="'+esc(c.of)+'">'+esc(cd(c.of).name)+'</button></p>';if(c.hp!=null)h+='<div class="cvhp"><span><i>HP</i>'+esc(c.hp)+'</span><span><i>VP</i>'+esc(c.vp)+'</span></div>'}
+ else if(isU(k))h+='<div class="cvhp"><span><i>HP</i>'+esc(c.hp)+'</span><span><i>VP</i>'+esc(c.vp)+'</span>'+(c.tl!=null?'<span><i>TL</i>'+esc(c.tl)+'</span>':"")+'</div>';
  else if(c.type)h+='<p class="cvty ty-'+c.type.charAt(0).toUpperCase()+'">'+esc(KIND[c.type]||c.type)+'</p>';
  var tags=(c.sig?'<span class="tg k">'+esc(c.sig)+'</span>':"")+(c.tr||[]).map(function(t){return '<span class="tg w">'+esc(t)+'</span>'}).join("");
  if(tags)h+='<div class="cvtags">'+tags+'</div>';
- if(c.tok)h+='<p class="cvtok"><em>Tokens</em> '+esc(c.tok.n)+' ×'+esc(c.tok.q)+' <span class="mute">(placed on the board)</span></p>';
+ if(c.tok)h+='<p class="cvtok"><em>Tokens</em> '+(c.tok.k&&cd(c.tok.k)?'<button class="tg" data-cv="go" data-v="'+esc(c.tok.k)+'">'+esc(c.tok.n)+'</button>':esc(c.tok.n))+' ×'+esc(c.tok.q)+' <span class="mute">(placed on the board)</span></p>';
  if(c.e)h+='<p><em>Effect</em> '+tx(c.e)+'</p>';if(c.c)h+='<p><em class="crit">Critical</em> '+tx(c.c)+'</p>';
  if(c.w&&c.w.length)h+='<h3>'+(c.w.length>1?"Weapons":"Weapon")+'</h3>'+c.w.map(weap).join("");
  if(c.a&&c.a.length)h+='<h3>Abilities</h3>'+c.a.map(function(x){return '<div class="cvw"><div class="cvwh"><b>'+esc(x.n)+'</b>'+(x.k?'<span class="ab ab-'+esc(x.k)+'">'+esc(KIND[x.k]||x.k)+'</span>':"")+(x.cost?'<span class="kw en">'+esc(x.cost)+'</span>':"")+'</div>'+(x.e?'<p>'+tx(x.e)+'</p>':"")+'</div>'}).join("");
@@ -71,7 +75,8 @@ function wire(box){var P={},d0=0,z0=1,sx=0,sy=0,t0=0,lastTap=0,pinched=false;
    zoom(st.z>1?1:2.5);box.scrollLeft=fx*box.scrollWidth-(e.clientX-r.left);box.scrollTop=fy*box.scrollHeight-(e.clientY-r.top);lastTap=0}else lastTap=n}}
  box.addEventListener("pointerup",up);box.addEventListener("pointercancel",function(e){delete P[e.pointerId];d0=0})}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-cv]");if(!b||!document.getElementById("lb"))return;var a=b.dataset.cv;
- if(a==="p")step(-1);if(a==="n")step(1);if(a==="f"){st.f=+b.dataset.v;setImg()}if(a==="z")zoom(st.z>1?1:2.5)});
+ if(a==="p")step(-1);if(a==="n")step(1);if(a==="f"){st.f=+b.dataset.v;setImg()}if(a==="z")zoom(st.z>1?1:2.5);
+ if(a==="go"){var g=b.dataset.v,j=st.list.indexOf(g);if(j<0){st.list=st.list.slice(0,st.i+1).concat([g],st.list.slice(st.i+1));j=st.i+1}st.i=j;st.f=0;paint()}});
 document.addEventListener("keydown",function(e){var d=document.getElementById("lb");if(!d||!d.classList.contains("cv"))return;
  if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
 // Android back button closes the viewer instead of leaving the app
@@ -83,5 +88,5 @@ function saveAll(onp){if(!hasHD())return Promise.reject(new Error("no cache"));v
   return c.match(u).then(function(m){return m||fetch(u,{mode:"no-cors"}).then(function(r){return c.put(u,r)})}).catch(function(){bad++}).then(function(){done++;onp(done,urls.length,bad);return next()})}
   return Promise.all([next(),next(),next(),next()])}).then(function(){return{n:urls.length,bad:bad}})}
 function savedCount(){if(!hasHD())return Promise.resolve(0);return caches.open(HDC).then(function(c){return c.keys()}).then(function(k){return k.length})}
-window.CV={open:open,close:close,words:words,saveAll:saveAll,savedCount:savedCount,total:function(){var n=0;Object.keys(window.CD||{}).forEach(function(k){n+=faces(k).length});return n}};
+window.CV={open:open,isTok:isTok,tokImg:tokImg,close:close,words:words,saveAll:saveAll,savedCount:savedCount,total:function(){var n=0;Object.keys(window.CD||{}).forEach(function(k){n+=faces(k).length});return n}};
 })();

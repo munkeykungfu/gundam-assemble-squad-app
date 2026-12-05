@@ -63,16 +63,17 @@ var dbL=[],dbq="",dbk="all",dbt="",dbs="",FAC=["Asticassia","Londo Bell","Earth 
 function dbAll(){var a=[];
  SEED.forEach(function(n){var k=upk(n);a.push({k:k,t:"u",name:n.replace(/ \[.*\]$/,""),tr:(UT[n]||[]).map(function(x,i){return{n:x,f:i?"w":"k"}}),img:"img/"+k+".jpg"})});
  var c=TAC.map(function(r){r=r.split("|");return{k:r[0],t:"t",name:r[1],ct:r[2],tr:CT[r[0]]?[{n:CT[r[0]],f:FAC.indexOf(CT[r[0]])>=0?"w":"k"}]:[],img:"img/"+r[0]+".jpg"}});
- c.sort(function(x,y){return x.name.localeCompare(y.name)});return a.concat(c)}
+ c.sort(function(x,y){return x.name.localeCompare(y.name)});
+ var x=[];if(window.CV)Object.keys(window.CD||{}).forEach(function(k){if(CV.isTok(k))x.push({k:k,t:"x",name:CD[k].name,tr:[],img:CV.tokImg(k)})});return a.concat(c,x)}
 function setSel(){var c={};dbAll().forEach(function(e){var s=e.k.split("-")[0];c[s]=(c[s]||0)+1});return '<select id="ds" aria-label="Set"><option value="">All sets</option>'+Object.keys(c).sort().map(function(s){return '<option value="'+s+'"'+(dbs===s?" selected":"")+'>'+s+" ("+c[s]+")</option>"}).join("")+"</select>"}
 function vDb(){
  var seg=function(v,l){return '<button class="sm seg" data-a="dbk" data-v="'+v+'" aria-pressed="'+(dbk===v)+'">'+l+"</button>"};
  var tp=function(v,l){return '<button class="sm seg ty-'+v+'" data-a="dbt" data-v="'+v+'" aria-pressed="'+(dbt===v)+'">'+l+"</button>"};
- return '<h2>Database</h2><div class="srow"><label>Search by name, pack number or trait<input id="dq" type="search" value="'+esc(dbq)+'" placeholder="For example: Asticassia, ST01, Zaku" autocomplete="off"></label><label>Set'+setSel()+'</label></div><div class="flt">'+seg("all","All")+seg("u","Units")+seg("t","Tactics cards")+'<span class="sepr"></span>'+tp("A","Attack")+tp("C","Command")+tp("R","Response")+'<button class="sm" data-a="dbc">Clear</button><span id="cnt" class="mute"></span></div><div id="gal" class="gg"></div>'}
+ return '<h2>Database</h2><div class="srow"><label>Search by name, pack number or trait<input id="dq" type="search" value="'+esc(dbq)+'" placeholder="For example: Asticassia, ST01, Zaku" autocomplete="off"></label><label>Set'+setSel()+'</label></div><div class="flt">'+seg("all","All")+seg("u","Units")+seg("t","Tactics cards")+seg("x","Tokens")+'<span class="sepr"></span>'+tp("A","Attack")+tp("C","Command")+tp("R","Response")+'<button class="sm" data-a="dbc">Clear</button><span id="cnt" class="mute"></span></div><div id="gal" class="gg"></div>'}
 function dbRender(){
  var all=dbAll(),q=dbq.toLowerCase().split(/[\s,]+/).filter(Boolean),TN={A:"Attack",C:"Command",R:"Response"};
  var L=all.filter(function(e){
-  if(dbk==="u"&&e.t!=="u")return false;if(dbk==="t"&&e.t!=="t")return false;if(dbt&&e.ct!==dbt)return false;if(dbs&&e.k.split("-")[0]!==dbs)return false;
+  if(dbk==="u"&&e.t!=="u")return false;if(dbk==="t"&&e.t!=="t")return false;if(dbk==="x"&&e.t!=="x")return false;if(dbt&&e.ct!==dbt)return false;if(dbs&&e.k.split("-")[0]!==dbs)return false;
   var h=(e.name+" "+e.k+" "+e.tr.map(function(x){return x.n}).join(" ")+" "+(window.CV?CV.words(e.k):"")).toLowerCase();return q.every(function(w){return h.indexOf(w)>=0})});
  $("#cnt").textContent="Showing "+L.length+" of "+all.length;dbL=L.map(function(e){return e.k});
  $("#gal").innerHTML=L.length?L.map(function(e){
