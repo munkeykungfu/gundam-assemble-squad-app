@@ -1,7 +1,7 @@
 // Cloud sync: Google sign-in + one Firestore document per user (users/{uid}).
 // Build: npx esbuild src/sync-src.js --bundle --minify --format=esm --outfile=sync.js
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "firebase/auth";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, GoogleAuthProvider, signInWithCredential, onAuthStateChanged, signOut } from "firebase/auth";
 import { getFirestore, doc, runTransaction, serverTimestamp } from "firebase/firestore/lite";
 
 const cfg = window.FIREBASE_CONFIG;
@@ -14,6 +14,34 @@ let user = null, busy = false, again = false, timer = null, err = "", ready = fa
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = (t) => t ? new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
 
+let gisState = 0; // 0 not loaded, 1 loading, 2 ready
+function gis() {
+  const el = document.getElementById("gbtn");
+  if (!el || !cfg) return;
+  if (gisState === 2) {
+    window.google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", shape: "pill", text: "signin_with" });
+    return;
+  }
+  if (!navigator.onLine) { el.innerHTML = '<p class="mute">Connect to the internet to sign in.</p>'; return; }
+  el.innerHTML = '<p class="mute">Loading Google sign-in…</p>';
+  if (gisState === 1) return;
+  gisState = 1;
+  const sc = document.createElement("script");
+  sc.src = "https://accounts.google.com/gsi/client";
+  sc.async = true;
+  sc.onload = () => {
+    window.google.accounts.id.initialize({
+      client_id: window.GOOGLE_CLIENT_ID,
+      callback: (r) => window.GAsync.credential(r.credential),
+      auto_select: false,
+      use_fedcm_for_button: true,
+    });
+    gisState = 2; gis();
+  };
+  sc.onerror = () => { gisState = 0; err = "Couldn’t load Google sign-in. Check your connection and try again."; paint(); };
+  document.head.appendChild(sc);
+}
+
 function paint() {
   const el = document.getElementById("cloud");
   if (!el) return;
@@ -22,7 +50,8 @@ function paint() {
   if (!user) {
     el.innerHTML = '<p class="mute">Sign in with Google to save your games and squads online. They sync between your devices and are safe if you lose or reset your phone. The app still works offline.</p>'
       + (err ? '<p class="chk">' + esc(err) + "</p>" : "")
-      + '<div class="acts"><button class="go" data-a="csin">Sign in with Google</button></div>';
+      + '<div class="acts"><div id="gbtn"></div></div>';
+    gis();
     return;
   }
   const st = busy ? "Syncing…" : meta.dirty ? (navigator.onLine ? "Changes waiting to sync" : "Offline: changes will sync when you’re back online") : "Up to date";
@@ -36,10 +65,8 @@ if (!cfg) {
   window.GAsync = { changed() {}, replaced() {}, paint };
 } else {
   const app = initializeApp(cfg);
-  const auth = getAuth(app);
+  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   const db = getFirestore(app);
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
 
   async function sync() {
     if (!user) return;
@@ -74,6 +101,11 @@ if (!cfg) {
   window.GAsync = {
     changed() { meta.dirty = true; keep(); clearTimeout(timer); timer = setTimeout(sync, 1500); paint(); },
     replaced() { meta.replace = true; keep(); },
+    async credential(idToken) {
+      err = "";
+      try { await signInWithCredential(auth, GoogleAuthProvider.credential(idToken)); }
+      catch (x) { err = "Sign-in failed: " + (x && (x.code || x.message)); paint(); }
+    },
     paint,
   };
 
@@ -81,22 +113,13 @@ if (!cfg) {
     const b = e.target.closest("button");
     if (!b) return;
     const a = b.dataset.a;
-    if (a === "csin") {
-      err = "";
-      try { await signInWithPopup(auth, provider); }
-      catch (x) {
-        if (x && (x.code === "auth/popup-blocked" || x.code === "auth/operation-not-supported-in-this-environment")) await signInWithRedirect(auth, provider);
-        else if (!(x && x.code === "auth/popup-closed-by-user" || x && x.code === "auth/cancelled-popup-request")) { err = "Sign-in failed: " + (x && (x.code || x.message)); paint(); }
-      }
-    }
-    if (a === "csout") { await signOut(auth); window.say && window.say("Signed out. Your data stays on this phone."); }
+    if (a === "csout") { await signOut(auth); try { window.google && window.google.accounts.id.disableAutoSelect(); } catch (e) {} window.say && window.say("Signed out. Your data stays on this phone."); }
     if (a === "csync") sync();
   });
   window.addEventListener("online", () => { if (meta.dirty) sync(); else paint(); });
   window.addEventListener("offline", paint);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
 
-  getRedirectResult(auth).catch((x) => { err = "Sign-in failed: " + (x && (x.code || x.message)); paint(); });
   onAuthStateChanged(auth, (u) => {
     ready = true;
     const changedUser = u && meta.uid && meta.uid !== u.uid;

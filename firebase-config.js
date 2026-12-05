@@ -8,3 +8,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "1097326484662",
   appId: "1:1097326484662:web:f64fc7fae77c48456ada17"
 };
+// Google sign-in client (the "Web client (auto created by Google Service)" in Google Cloud > Credentials).
+// https://munkeykungfu.github.io must be listed in its Authorized JavaScript origins.
+window.GOOGLE_CLIENT_ID = "1097326484662-1e8fb1m4gtgg2o16rhv675r96u22su3v.apps.googleusercontent.com";
