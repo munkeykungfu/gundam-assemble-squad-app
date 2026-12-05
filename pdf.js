@@ -84,7 +84,14 @@ function make(lay){if(!job)return;var n=($("#pdfn")||{}).value||"",st=$("#pdfst"
   st.textContent="Ready: "+f;go.innerHTML=(can?'<button class="go" data-a="pdfsh">Share or print</button> ':'')+'<button class="'+(can?"sm":"go")+'" data-a="pdfdl">Save to phone</button>'})
  .catch(function(e){st.textContent=(e&&e.message)||"The PDF couldn’t be made."})}
 function share(){if(!out)return;var f=new File([out.b],out.f,{type:"application/pdf"});navigator.share({files:[f],title:out.f}).catch(function(e){if(e&&e.name!=="AbortError")save()})}
-function save(){if(!out)return;var a=document.createElement("a");a.href=URL.createObjectURL(out.b);a.download=out.f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);var st=$("#pdfst");if(st)st.textContent="Saved to Downloads: "+out.f}
+function save(){if(!out)return;var o=out,st=$("#pdfst"),done=function(){if(st)st.textContent="Saved to Downloads: "+o.f},
+ blob=function(){var a=document.createElement("a");a.href=URL.createObjectURL(o.b);a.download=o.f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);done()};
+ // in the installed app a blob: link opens a blank page, so serve the file from the app's own address through the service worker
+ if(!(window.caches&&navigator.serviceWorker&&navigator.serviceWorker.controller))return blob();
+ var url="export/"+encodeURIComponent(o.f);
+ caches.open("ga-export").then(function(c){return c.keys().then(function(k){return Promise.all(k.map(function(x){return c.delete(x)}))}).then(function(){
+  return c.put(new Request(url),new Response(o.b,{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+o.f+'"',"Content-Length":String(o.b.size)}}))})})
+ .then(function(){var f=document.createElement("iframe");f.hidden=true;f.src=url;document.body.appendChild(f);setTimeout(function(){f.remove()},60000);done()}).catch(blob)}
 
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var a=b.dataset.a,i=b.dataset.i;
  if(a==="pdfsq"){var q=sqBy(i);if(q)open({title:q.name,list:[fromSquad(q)]})}
