@@ -60,7 +60,7 @@ function vSt(){
  +"<h2>Tactics cards</h2>"+(tr.length?'<div class="bars">'+tr.map(function(e){return bar(esc(e[0]),pc(e[1].n,tm),e[1].n+" used",ty(e[0])?"ty-"+ty(e[0]):"")}).join("")+"</div>":'<p class="empty">No tactics cards logged yet.</p>')
  +'<p class="mute">Win counts only include games with a winner. VP averages only include games where both scores were recorded.</p>'}
 
-var dbq="",dbk="all",dbt="",dbs="",FAC=["Asticassia","Londo Bell","Earth Federation","Zeon"];
+var dbL=[],dbq="",dbk="all",dbt="",dbs="",FAC=["Asticassia","Londo Bell","Earth Federation","Zeon"];
 function dbAll(){var a=[];
  SEED.forEach(function(n){var k=upk(n);a.push({k:k,t:"u",name:n.replace(/ \[.*\]$/,""),tr:(UT[n]||[]).map(function(x,i){return{n:x,f:i?"w":"k"}}),img:"img/"+k+".jpg"})});
  var c=TAC.map(function(r){r=r.split("|");return{k:r[0],t:"t",name:r[1],ct:r[2],tr:CT[r[0]]?[{n:CT[r[0]],f:FAC.indexOf(CT[r[0]])>=0?"w":"k"}]:[],img:"img/"+r[0]+".jpg"}});
@@ -74,11 +74,12 @@ function dbRender(){
  var all=dbAll(),q=dbq.toLowerCase().split(/[\s,]+/).filter(Boolean),TN={A:"Attack",C:"Command",R:"Response"};
  var L=all.filter(function(e){
   if(dbk==="u"&&e.t!=="u")return false;if(dbk==="t"&&e.t!=="t")return false;if(dbt&&e.ct!==dbt)return false;if(dbs&&e.k.split("-")[0]!==dbs)return false;
-  var h=(e.name+" "+e.k+" "+e.tr.map(function(x){return x.n}).join(" ")).toLowerCase();return q.every(function(w){return h.indexOf(w)>=0})});
- $("#cnt").textContent="Showing "+L.length+" of "+all.length;
+  var h=(e.name+" "+e.k+" "+e.tr.map(function(x){return x.n}).join(" ")+" "+(window.CV?CV.words(e.k):"")).toLowerCase();return q.every(function(w){return h.indexOf(w)>=0})});
+ $("#cnt").textContent="Showing "+L.length+" of "+all.length;dbL=L.map(function(e){return e.k});
  $("#gal").innerHTML=L.length?L.map(function(e){
-  return '<article class="gc'+(e.ct?" ty-"+e.ct:"")+'"><button class="gi" data-a="dbo" data-k="'+e.k+'" aria-label="Enlarge '+esc(e.name)+'"><img alt="'+esc(e.name)+'" decoding="async" loading="lazy" src="'+e.img+'"></button><div class="gn"><b>'+esc(e.name)+'</b><span class="pill">'+e.k+'</span></div><div class="gtg">'+(e.ct?'<span class="tl">'+TN[e.ct]+"</span>":"")+e.tr.map(function(x){return '<button class="tg '+x.f+'" data-a="dtr" data-v="'+esc(x.n)+'">'+esc(x.n)+"</button>"}).join("")+"</div></article>"}).join(""):'<p class="empty">Nothing matches. Try a different name, pack number or trait.</p>'}
-function lbx(){var x=$("#lb");if(x)x.remove()}
+  return '<article class="gc'+(e.ct?" ty-"+e.ct:"")+'"><button class="gi" data-a="dbo" data-k="'+e.k+'" aria-label="Enlarge '+esc(e.name)+'"><img alt="'+esc(e.name)+'" decoding="async" loading="lazy" src="'+e.img+'"></button><div class="gn"><b>'+esc(e.name)+'</b><span class="pill">'+e.k+'</span></div>'+ustat(e.k)+'<div class="gtg">'+(e.ct?'<span class="tl">'+TN[e.ct]+"</span>":"")+e.tr.map(function(x){return '<button class="tg '+x.f+'" data-a="dtr" data-v="'+esc(x.n)+'">'+esc(x.n)+"</button>"}).join("")+"</div></article>"}).join(""):'<p class="empty">Nothing matches. Try a different name, pack number or trait.</p>'}
+function ustat(k){var c=window.CD&&CD[k];return c&&c.hp!=null?'<p class="ust">HP '+c.hp+" · VP "+c.vp+(c.tl!=null?" · TL "+c.tl:"")+"</p>":""}
+function lbx(){var x=$("#lb");if(x){x.remove();if(x.classList.contains("cv")&&history.state&&history.state.cv)history.back()}}
 function lb(k){var e=dbAll().filter(function(x){return x.k===k})[0];if(!e)return;lbx();var d=document.createElement("div");d.id="lb";d.setAttribute("role","dialog");d.setAttribute("aria-label",e.name);
  d.innerHTML='<div class="lbi"><img alt="'+esc(e.name)+'" loading="lazy" src="'+e.img+'"><p><b>'+esc(e.name)+'</b> <span class="pill">'+e.k+'</span></p><p class="mute">'+(e.tr.length?e.tr.map(function(x){return '<span class="tg '+x.f+'">'+esc(x.n)+"</span>"}).join(" "):"No trait")+'</p><button class="sm" data-a="lbx">Close</button></div>';document.body.appendChild(d)}
 S.squads=S.squads||[];S.lib.p=S.lib.p||[];S.del=S.del||{};
@@ -160,7 +161,7 @@ function vStats(){var h=vSt(),pl=S.squads.filter(function(q){return sqRec(q.id).
  return h.replace("<h2>Units</h2>",s+"<h2>Units</h2>")}
 
 function vLib(){
- return '<h2>Cloud sync</h2><div id="cloud"><p class="mute">Cloud sync isn’t set up yet.</p></div><h2>Backup</h2><p class="mute">A backup file is an extra copy you can keep anywhere. Loading a backup replaces everything on this phone (and in the cloud copy if you are signed in).</p><div class="acts"><button class="go" data-a="dl">Download backup file</button> <label class="filebtn">Load backup file<input type="file" id="bf" accept=".json,application/json,text/plain"></label></div><details><summary>Copy and paste backup instead</summary><p class="mute">To move games from the old web app, open it, go to Lists and backup, tap Show backup, copy all the text, paste it here and tap Load pasted backup.</p><label>Backup text<textarea id="bk"></textarea></label><button class="sm" data-a="exp">Show backup</button> <button class="sm" data-a="imp">'+(arm==="imp"?"Sure? This replaces everything":"Load pasted backup")+'</button></details><h2>Lists</h2><p class="mute">One name per line. These fill the dropdowns for units, tactics cards and scenarios.</p><form id="lf"><div class="cols"><label>Units<textarea name="u">'+esc(S.lib.u.join("\n"))+'</textarea></label><label>Tactics cards<textarea name="t">'+esc(S.lib.t.join("\n"))+'</textarea></label><label>Scenarios<textarea name="s">'+esc(S.lib.s.join("\n"))+'</textarea></label></div><button class="go">Save lists</button></form>'}
+ return '<h2>Cloud sync</h2><div id="cloud"><p class="mute">Cloud sync isn’t set up yet.</p></div><h2>Card images</h2><p class="mute">Sharp card images come from the official Bandai card list. Each one is saved on this phone the first time you open it. To have them all ready without internet, save them now (about 11 MB).</p><div class="acts"><button class="sm" data-a="hdall">Save all sharp card images</button> <span id="hdst" class="mute"></span></div><h2>Backup</h2><p class="mute">A backup file is an extra copy you can keep anywhere. Loading a backup replaces everything on this phone (and in the cloud copy if you are signed in).</p><div class="acts"><button class="go" data-a="dl">Download backup file</button> <label class="filebtn">Load backup file<input type="file" id="bf" accept=".json,application/json,text/plain"></label></div><details><summary>Copy and paste backup instead</summary><p class="mute">To move games from the old web app, open it, go to Lists and backup, tap Show backup, copy all the text, paste it here and tap Load pasted backup.</p><label>Backup text<textarea id="bk"></textarea></label><button class="sm" data-a="exp">Show backup</button> <button class="sm" data-a="imp">'+(arm==="imp"?"Sure? This replaces everything":"Load pasted backup")+'</button></details><h2>Lists</h2><p class="mute">One name per line. These fill the dropdowns for units, tactics cards and scenarios.</p><form id="lf"><div class="cols"><label>Units<textarea name="u">'+esc(S.lib.u.join("\n"))+'</textarea></label><label>Tactics cards<textarea name="t">'+esc(S.lib.t.join("\n"))+'</textarea></label><label>Scenarios<textarea name="s">'+esc(S.lib.s.join("\n"))+'</textarea></label></div><button class="go">Save lists</button></form>'}
 function load(txt){var x;try{x=JSON.parse(txt)}catch(e){x=null}
  if(!x||!x.lib||!Array.isArray(x.games))return say("That isn’t a valid backup. Use a file from Download backup file, or the full text from Show backup.");
  x.squads=x.squads||[];x.lib.p=x.lib.p||[];x.lib.u=x.lib.u||[];x.lib.t=x.lib.t||[];x.lib.s=x.lib.s||[];delete x.models;x.del=x.del||{};S=x;if(window.GAsync)GAsync.replaced();save();go("hist","Backup loaded: "+S.games.length+" games, "+S.squads.length+" squads.")}
@@ -202,6 +203,7 @@ function R(){
  if(tab==="sq"&&sqe!==null){fillSq();deck("sq")}
  if(tab==="db")dbRender();
  if(tab==="lib"&&window.GAsync)GAsync.paint();
+ if(tab==="lib"&&window.CV)CV.savedCount().then(function(n){var t=$("#hdst");if(t&&!t.textContent&&n)t.textContent=n+" of "+CV.total()+" saved."});
  document.querySelectorAll("#nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.t===tab)})}
 function go(t,m){tab=t;arm="";say(m||"");R();window.scrollTo(0,0)}
 
@@ -222,11 +224,12 @@ document.addEventListener("click",function(e){
  if(a==="exp")$("#bk").value=JSON.stringify(S);
  if(a==="imp"){if(arm!=="imp"){arm="imp";var t=$("#bk").value;R();$("#bk").value=t;$("details").open=true;return}arm="";load($("#bk").value)}
  if(a==="dl")dl();
+ if(a==="hdall"&&window.CV){b.disabled=true;CV.saveAll(function(d,n,x){var t=$("#hdst");if(t)t.textContent="Saving "+d+" of "+n+(x?" ("+x+" failed)":"")}).then(function(r){var t=$("#hdst");if(t)t.textContent=r.bad?"Saved "+(r.n-r.bad)+" of "+r.n+". Try again with a better connection for the rest.":"All "+r.n+" images saved for offline use.";b.disabled=false}).catch(function(){var t=$("#hdst");if(t)t.textContent="This browser can’t save images for offline use.";b.disabled=false})}
  if(a==="dbk"){dbk=b.dataset.v;R()}
  if(a==="dbt"){dbt=dbt===b.dataset.v?"":b.dataset.v;R()}
  if(a==="dtr"){dbq=b.dataset.v;R();window.scrollTo(0,0)}
  if(a==="dbc"){dbq="";dbk="all";dbt="";dbs="";R()}
- if(a==="dbo")lb(b.dataset.k);
+ if(a==="dbo"){if(window.CV)CV.open(b.dataset.k,dbL);else lb(b.dataset.k)}
  if(a==="lbx")lbx();
  if(a==="sco"){scv=b.dataset.v;go("scn")}
  if(a==="scback"){scv="";go("scn")}
