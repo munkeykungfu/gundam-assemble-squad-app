@@ -6,7 +6,7 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 var say=function(m){$("#msg").textContent=m};
 var today=function(){return new Date().toLocaleDateString("sv")};
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){say("Saving isn’t available in this browser. Use the backup box on the Lists tab.")}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S));if(window.GAsync)GAsync.changed()}catch(e){say("Saving isn’t available in this browser. Use the backup box on the Lists tab.")}}
 function opts(id,a){return '<datalist id="'+id+'">'+a.map(function(x){return '<option value="'+esc(x)+'">'}).join("")+"</datalist>"}
 function lines(v){var r=[];v.split("\n").forEach(function(x){x=x.trim();if(x&&r.indexOf(x)<0)r.push(x)});return r}
 function ago(){return Date.now().toString(36)}
@@ -81,7 +81,12 @@ function dbRender(){
 function lbx(){var x=$("#lb");if(x)x.remove()}
 function lb(k){var e=dbAll().filter(function(x){return x.k===k})[0];if(!e)return;lbx();var d=document.createElement("div");d.id="lb";d.setAttribute("role","dialog");d.setAttribute("aria-label",e.name);
  d.innerHTML='<div class="lbi"><img alt="'+esc(e.name)+'" loading="lazy" src="'+e.img+'"><p><b>'+esc(e.name)+'</b> <span class="pill">'+e.k+'</span></p><p class="mute">'+(e.tr.length?e.tr.map(function(x){return '<span class="tg '+x.f+'">'+esc(x.n)+"</span>"}).join(" "):"No trait")+'</p><button class="sm" data-a="lbx">Close</button></div>';document.body.appendChild(d)}
-S.squads=S.squads||[];S.lib.p=S.lib.p||[];
+S.squads=S.squads||[];S.lib.p=S.lib.p||[];S.del=S.del||{};
+function now(){return Date.now()}
+function mergeData(a,b){var del={},k;[a.del||{},b.del||{}].forEach(function(d){for(k in d)if(!(del[k]>=d[k]))del[k]=d[k]});
+ var un=function(x,y){var m={},o=[];(x||[]).concat(y||[]).forEach(function(it){var c=m[it.id];if(!c){m[it.id]=it;o.push(it.id)}else if((it.m||0)>(c.m||0))m[it.id]=it});return o.map(function(i){return m[i]}).filter(function(it){return!(del[it.id]>=(it.m||0))})};
+ var r=JSON.parse(JSON.stringify((b.libm||0)>(a.libm||0)?b:a));r.games=un(a.games,b.games);r.squads=un(a.squads,b.squads);r.del=del;
+ r.lib.p=(a.lib.p||[]).slice();(b.lib.p||[]).forEach(function(n){if(r.lib.p.indexOf(n)<0)r.lib.p.push(n)});return r}
 var ge="",sqe=null,hfp="",hfs="";
 function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return[];
  var us=[0,1,2].map(function(i){return f.elements[c+"u"+i].value}).filter(Boolean),p=[],n=0,i,j;
@@ -155,10 +160,10 @@ function vStats(){var h=vSt(),pl=S.squads.filter(function(q){return sqRec(q.id).
  return h.replace("<h2>Units</h2>",s+"<h2>Units</h2>")}
 
 function vLib(){
- return '<h2>Backup</h2><p class="mute">Everything is saved on this phone only. Download a backup file now and then, and keep it somewhere safe such as Google Drive. Loading a backup replaces everything in the app.</p><div class="acts"><button class="go" data-a="dl">Download backup file</button> <label class="filebtn">Load backup file<input type="file" id="bf" accept=".json,application/json,text/plain"></label></div><details><summary>Copy and paste backup instead</summary><p class="mute">To move games from the old web app, open it, go to Lists and backup, tap Show backup, copy all the text, paste it here and tap Load pasted backup.</p><label>Backup text<textarea id="bk"></textarea></label><button class="sm" data-a="exp">Show backup</button> <button class="sm" data-a="imp">'+(arm==="imp"?"Sure? This replaces everything":"Load pasted backup")+'</button></details><h2>Lists</h2><p class="mute">One name per line. These fill the dropdowns for units, tactics cards and scenarios.</p><form id="lf"><div class="cols"><label>Units<textarea name="u">'+esc(S.lib.u.join("\n"))+'</textarea></label><label>Tactics cards<textarea name="t">'+esc(S.lib.t.join("\n"))+'</textarea></label><label>Scenarios<textarea name="s">'+esc(S.lib.s.join("\n"))+'</textarea></label></div><button class="go">Save lists</button></form>'}
+ return '<h2>Cloud sync</h2><div id="cloud"><p class="mute">Cloud sync isn’t set up yet.</p></div><h2>Backup</h2><p class="mute">A backup file is an extra copy you can keep anywhere. Loading a backup replaces everything on this phone (and in the cloud copy if you are signed in).</p><div class="acts"><button class="go" data-a="dl">Download backup file</button> <label class="filebtn">Load backup file<input type="file" id="bf" accept=".json,application/json,text/plain"></label></div><details><summary>Copy and paste backup instead</summary><p class="mute">To move games from the old web app, open it, go to Lists and backup, tap Show backup, copy all the text, paste it here and tap Load pasted backup.</p><label>Backup text<textarea id="bk"></textarea></label><button class="sm" data-a="exp">Show backup</button> <button class="sm" data-a="imp">'+(arm==="imp"?"Sure? This replaces everything":"Load pasted backup")+'</button></details><h2>Lists</h2><p class="mute">One name per line. These fill the dropdowns for units, tactics cards and scenarios.</p><form id="lf"><div class="cols"><label>Units<textarea name="u">'+esc(S.lib.u.join("\n"))+'</textarea></label><label>Tactics cards<textarea name="t">'+esc(S.lib.t.join("\n"))+'</textarea></label><label>Scenarios<textarea name="s">'+esc(S.lib.s.join("\n"))+'</textarea></label></div><button class="go">Save lists</button></form>'}
 function load(txt){var x;try{x=JSON.parse(txt)}catch(e){x=null}
  if(!x||!x.lib||!Array.isArray(x.games))return say("That isn’t a valid backup. Use a file from Download backup file, or the full text from Show backup.");
- x.squads=x.squads||[];x.lib.p=x.lib.p||[];x.lib.u=x.lib.u||[];x.lib.t=x.lib.t||[];x.lib.s=x.lib.s||[];delete x.models;S=x;save();go("hist","Backup loaded: "+S.games.length+" games, "+S.squads.length+" squads.")}
+ x.squads=x.squads||[];x.lib.p=x.lib.p||[];x.lib.u=x.lib.u||[];x.lib.t=x.lib.t||[];x.lib.s=x.lib.s||[];delete x.models;x.del=x.del||{};S=x;if(window.GAsync)GAsync.replaced();save();go("hist","Backup loaded: "+S.games.length+" games, "+S.squads.length+" squads.")}
 function dl(){var b=new Blob([JSON.stringify(S)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gundam-assemble-backup-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);say("Backup file downloaded.")}
 
 function R(){
@@ -166,6 +171,7 @@ function R(){
  if(tab==="log"){if(ge)fillLog();deck("red");deck("blue");vp()}
  if(tab==="sq"&&sqe!==null){fillSq();deck("sq")}
  if(tab==="db")dbRender();
+ if(tab==="lib"&&window.GAsync)GAsync.paint();
  document.querySelectorAll("#nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.t===tab)})}
 function go(t,m){tab=t;arm="";say(m||"");R();window.scrollTo(0,0)}
 
@@ -175,13 +181,13 @@ document.addEventListener("click",function(e){
  if(b.dataset.t){ge="";sqe=null;return go(b.dataset.t)}
  var a=b.dataset.a,i=b.dataset.i;
  if(a==="gdel"||a==="sqdel"){var k=(a==="gdel"?"g":"s")+i;if(arm!==k){arm=k;return R()}
-  if(a==="gdel")S.games=S.games.filter(function(g){return g.id!==i});else{S.squads=S.squads.filter(function(q){return q.id!==i});if(hfs===i)hfs=""}
+  S.del[i]=now();if(a==="gdel")S.games=S.games.filter(function(g){return g.id!==i});else{S.squads=S.squads.filter(function(q){return q.id!==i});if(hfs===i)hfs=""}
   arm="";save();say("Deleted.");R()}
  if(a==="gedit"){ge=i;go("log")}
  if(a==="gcancel"){ge="";go("hist")}
  if(a==="sqnew"){sqe="";go("sq")}
  if(a==="sqedit"){sqe=i;go("sq")}
- if(a==="sqcopy"){var q=sqBy(i),c=JSON.parse(JSON.stringify(q));c.id=ago();c.name=q.name+" (copy)";S.squads.push(c);save();sqe=c.id;go("sq","Copied. Change it and save.")}
+ if(a==="sqcopy"){var q=sqBy(i),c=JSON.parse(JSON.stringify(q));c.id=ago()+"c";c.m=now();c.name=q.name+" (copy)";S.squads.push(c);save();sqe=c.id;go("sq","Copied. Change it and save.")}
  if(a==="sqcancel"){sqe=null;go("sq")}
  if(a==="exp")$("#bk").value=JSON.stringify(S);
  if(a==="imp"){if(arm!=="imp"){arm="imp";var t=$("#bk").value;R();$("#bk").value=t;$("details").open=true;return}arm="";load($("#bk").value)}
@@ -203,16 +209,16 @@ document.addEventListener("change",function(e){var t=e.target;
 document.addEventListener("submit",function(e){
  e.preventDefault();var f=e.target,d=new FormData(f),v=function(n){return(d.get(n)||"").toString().trim()};
  if(f.id==="gf"){var pr=deck("red").concat(deck("blue"));if(pr.length)return say("Fix the deck problems shown under each player before saving.");
-  var side=function(c,n){var u=pick(f,c,3,"u"),t=pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0)S.lib.p.push(pl);
+  var side=function(c,n){var u=pick(f,c,3,"u"),t=pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0){S.lib.p.push(pl)}
    var o={p:pl||n,v:isNaN(vp)?null:vp,u:u,t:t},q=sqBy(v(c+"sq"));if(q&&same(q.u,u)&&same(q.t,t))o.sq=q.id;return o};
-  var g={id:ge||ago(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");
+  var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");
   if(ge)S.games=S.games.map(function(x){return x.id===ge?g:x});else S.games.push(g);
   var was=ge;ge="";save();go("hist",was?"Game updated.":"Game saved.")}
  if(f.id==="sf"){var p2=deck("sq");if(p2.length)return say("Fix the squad problems shown before saving.");
-  var s={id:sqe||ago(),name:v("sqn"),u:pick(f,"sq",3,"u"),t:pick(f,"sq",9,"t")};if(v("sqnote"))s.note=v("sqnote");
+  var s={id:sqe||ago(),m:now(),name:v("sqn"),u:pick(f,"sq",3,"u"),t:pick(f,"sq",9,"t")};if(v("sqnote"))s.note=v("sqnote");
   if(sqe)S.squads=S.squads.map(function(x){return x.id===sqe?s:x});else S.squads.push(s);
   sqe=null;save();go("sq","Squad saved.")}
- if(f.id==="lf"){S.lib.u=lines(v("u"));S.lib.t=lines(v("t"));S.lib.s=lines(v("s"));save();go("lib","Lists saved.")}
+ if(f.id==="lf"){S.lib.u=lines(v("u"));S.lib.t=lines(v("t"));S.lib.s=lines(v("s"));S.libm=now();save();go("lib","Lists saved.")}
 });
 function vp(){var f=$("#gf");if(!f)return;var a=f.elements.redv.value,b=f.elements.bluev.value,w="";
  if(a!==""&&b!==""){a=+a;b=+b;w=a>b?"red":b>a?"blue":"draw"}
