@@ -1,0 +1,86 @@
+// Full-screen card viewer: sharp images from Bandai's official card list, card details from carddata.js,
+// flip between card sides, pinch or double-tap to zoom, swipe or arrows for the next card.
+(function(){
+var HD="https://global.bandai-hobby.net/en-us/site/gundam-assemble/images/";
+var HDC="ga-hd"; // cache kept across app updates (see sw.js)
+var KIND={command:"Command",response:"Response",ongoing:"Ongoing",attack:"Attack"};
+var st={list:[],i:0,f:0,z:1};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+// [Damage 2] style keywords become small tags
+function tx(s){return esc(s).replace(/\[([^\]]+)\]/g,'<span class="kw">$1</span>')}
+function isU(k){return /-U/.test(k)}
+function faces(k){var l=k.toLowerCase();
+ if(isU(k))return[{n:"Card",src:HD+"unitlist/card/img_card_"+l+"_en.webp",th:"img/"+k+".jpg"},{n:"Rules",src:HD+"unitlist/card/img_card_front_"+l+"_en.webp"},{n:"Model",src:HD+"unitlist/unit/img_unit_"+l+".webp"}];
+ return[{n:"Card",src:HD+"tacticscard/card/img_card_"+l+"_en.webp",th:"img/"+k+".jpg"}]}
+function cd(k){return(window.CD||{})[k]}
+// all searchable words for a card (weapon, ability and effect text)
+function words(k){var c=cd(k);if(!c)return"";var a=[c.sig,c.type,c.e,c.c];
+ (c.w||[]).forEach(function(w){a.push(w.n,w.e,w.c,(w.tags||[]).join(" "))});(c.a||[]).forEach(function(x){a.push(x.n,x.k,x.e)});
+ return a.filter(Boolean).join(" ")}
+function weap(w){var s=w.s||[];
+ return '<div class="cvw"><div class="cvwh"><b>'+esc(w.n)+'</b>'+(w.tags||[]).map(function(t){return '<span class="kw">'+esc(t)+'</span>'}).join("")+'</div>'
+  +(s.length?'<div class="cvst"><span><i>Timeline</i>'+esc(s[0])+'</span><span><i>Range</i>'+esc(s[1]==="SP"?"Special":s[1])+'</span><span><i>Strength</i>'+esc(s[2])+'</span></div>':"")
+  +(w.e?'<p><em>Effect</em> '+tx(w.e)+'</p>':"")+(w.c?'<p><em class="crit">Critical</em> '+tx(w.c)+'</p>':"")+'</div>'}
+function info(k){var c=cd(k);if(!c)return'<p class="mute">No details for this card yet.</p>';var h="";
+ if(isU(k))h+='<div class="cvhp"><span><i>HP</i>'+esc(c.hp)+'</span><span><i>VP</i>'+esc(c.vp)+'</span>'+(c.tl!=null?'<span><i>TL</i>'+esc(c.tl)+'</span>':"")+'</div>';
+ else if(c.type)h+='<p class="cvty ty-'+c.type.charAt(0).toUpperCase()+'">'+esc(KIND[c.type]||c.type)+'</p>';
+ var tags=(c.sig?'<span class="tg k">'+esc(c.sig)+'</span>':"")+(c.tr||[]).map(function(t){return '<span class="tg w">'+esc(t)+'</span>'}).join("");
+ if(tags)h+='<div class="cvtags">'+tags+'</div>';
+ if(c.e)h+='<p><em>Effect</em> '+tx(c.e)+'</p>';if(c.c)h+='<p><em class="crit">Critical</em> '+tx(c.c)+'</p>';
+ if(c.w&&c.w.length)h+='<h3>'+(c.w.length>1?"Weapons":"Weapon")+'</h3>'+c.w.map(weap).join("");
+ if(c.a&&c.a.length)h+='<h3>Abilities</h3>'+c.a.map(function(x){return '<div class="cvw"><div class="cvwh"><b>'+esc(x.n)+'</b>'+(x.k?'<span class="ab ab-'+esc(x.k)+'">'+esc(KIND[x.k]||x.k)+'</span>':"")+(x.cost?'<span class="kw en">'+esc(x.cost)+'</span>':"")+'</div>'+(x.e?'<p>'+tx(x.e)+'</p>':"")+'</div>'}).join("");
+ h+='<p class="mute">'+esc(c.set)+' · details from the official card list</p>';return h}
+function hasHD(){return typeof caches!=="undefined"}
+function setImg(){var k=st.list[st.i],F=faces(k),f=F[st.f],box=document.querySelector("#lb .cvimg");if(!box)return;
+ var im=box.querySelector("img"),msg=box.querySelector(".cvmsg"),want=f.src;st.z=1;zoom(1);
+ im.classList.add("lo");im.alt=(cd(k)||{}).name||k;
+ if(f.th){im.src=f.th;msg.textContent=""}else{im.removeAttribute("src");msg.textContent="Loading the sharp image…"}
+ var hi=new Image();hi.onload=function(){if(st.list[st.i]!==k||faces(k)[st.f].src!==want)return;im.src=want;im.classList.remove("lo");msg.textContent=""};
+ hi.onerror=function(){if(st.list[st.i]!==k)return;msg.textContent=f.th?"Showing the small image. The sharp one needs internet the first time.":"This side needs internet the first time you open it."};hi.src=want;
+ document.querySelectorAll("#lb .cvf button").forEach(function(b,j){b.setAttribute("aria-pressed",j===st.f)})}
+function paint(){var k=st.list[st.i],c=cd(k)||{},F=faces(k),n=st.list.length,d=document.getElementById("lb");
+ d.setAttribute("aria-label",c.name||k);
+ d.querySelector(".cvt").innerHTML='<b>'+esc(c.name||k)+'</b> <span class="pill">'+esc(k)+'</span>'+(n>1?'<span class="mute cvn">'+(st.i+1)+' of '+n+'</span>':"");
+ d.querySelector(".cvf").innerHTML=(F.length>1?F.map(function(f,j){return '<button class="sm seg" data-cv="f" data-v="'+j+'">'+f.n+'</button>'}).join(""):"")+'<button class="sm" data-cv="z">Zoom</button>';
+ d.querySelector(".cvinfo").innerHTML=info(k);
+ d.querySelector("[data-cv=p]").disabled=st.i<=0;d.querySelector("[data-cv=n]").disabled=st.i>=n-1;
+ d.querySelector(".cvwrap").scrollTop=0;setImg()}
+function zoom(z){st.z=Math.max(1,Math.min(4,z));var box=document.querySelector("#lb .cvimg");if(!box)return;
+ box.querySelector("img").style.width=(st.z*100)+"%";box.classList.toggle("zm",st.z>1)}
+function step(d){var j=st.i+d;if(j<0||j>=st.list.length)return;st.i=j;st.f=0;paint()}
+function open(k,list){list=(list&&list.indexOf(k)>=0)?list:[k];st.list=list;st.i=list.indexOf(k);st.f=0;
+ var x=document.getElementById("lb");if(x)x.remove();var d=document.createElement("div");d.id="lb";d.className="cv";d.setAttribute("role","dialog");
+ d.innerHTML='<div class="cvwrap"><div class="cvbar"><button class="sm" data-cv="p" aria-label="Previous card">‹</button><div class="cvt"></div><button class="sm" data-cv="n" aria-label="Next card">›</button><button class="sm" data-a="lbx" aria-label="Close">✕</button></div>'
+  +'<div class="cvimg"><img alt="" decoding="async"><p class="cvmsg mute" role="status"></p></div><div class="cvf"></div><div class="cvinfo"></div></div>';
+ document.body.appendChild(d);
+ if(!(history.state&&history.state.cv))history.pushState({cv:1},"");
+ wire(d.querySelector(".cvimg"));paint()}
+function close(){var x=document.getElementById("lb");if(x&&x.classList.contains("cv"))x.remove()}
+// touch: swipe sideways for next card, pinch or double-tap to zoom, drag to pan when zoomed
+function wire(box){var P={},d0=0,z0=1,sx=0,sy=0,t0=0,lastTap=0,pinched=false;
+ box.addEventListener("pointerdown",function(e){P[e.pointerId]=e;var ids=Object.keys(P);
+  if(ids.length===1){sx=e.clientX;sy=e.clientY;t0=Date.now();pinched=false}
+  if(ids.length===2){var a=P[ids[0]],b=P[ids[1]];d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);z0=st.z;pinched=true}});
+ box.addEventListener("pointermove",function(e){if(!P[e.pointerId])return;P[e.pointerId]=e;var ids=Object.keys(P);
+  if(ids.length===2&&d0){var a=P[ids[0]],b=P[ids[1]];zoom(z0*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/d0)}});
+ function up(e){if(!P[e.pointerId])return;delete P[e.pointerId];if(Object.keys(P).length)return;d0=0;
+  var dx=e.clientX-sx,dy=e.clientY-sy,dt=Date.now()-t0;if(pinched)return;
+  if(st.z===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<700){step(dx<0?1:-1);return}
+  if(Math.abs(dx)<10&&Math.abs(dy)<10&&dt<300){var n=Date.now();if(n-lastTap<350){var r=box.getBoundingClientRect(),fx=(e.clientX-r.left+box.scrollLeft)/box.scrollWidth,fy=(e.clientY-r.top+box.scrollTop)/box.scrollHeight;
+   zoom(st.z>1?1:2.5);box.scrollLeft=fx*box.scrollWidth-(e.clientX-r.left);box.scrollTop=fy*box.scrollHeight-(e.clientY-r.top);lastTap=0}else lastTap=n}}
+ box.addEventListener("pointerup",up);box.addEventListener("pointercancel",function(e){delete P[e.pointerId];d0=0})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-cv]");if(!b||!document.getElementById("lb"))return;var a=b.dataset.cv;
+ if(a==="p")step(-1);if(a==="n")step(1);if(a==="f"){st.f=+b.dataset.v;setImg()}if(a==="z")zoom(st.z>1?1:2.5)});
+document.addEventListener("keydown",function(e){var d=document.getElementById("lb");if(!d||!d.classList.contains("cv"))return;
+ if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+// Android back button closes the viewer instead of leaving the app
+window.addEventListener("popstate",function(){close()});
+// save every sharp image for use without internet
+function saveAll(onp){if(!hasHD())return Promise.reject(new Error("no cache"));var keys=Object.keys(window.CD||{}),urls=[];
+ keys.forEach(function(k){faces(k).forEach(function(f){urls.push(f.src)})});var done=0,bad=0;
+ return caches.open(HDC).then(function(c){var q=urls.slice();function next(){var u=q.shift();if(!u)return Promise.resolve();
+  return c.match(u).then(function(m){return m||fetch(u,{mode:"no-cors"}).then(function(r){return c.put(u,r)})}).catch(function(){bad++}).then(function(){done++;onp(done,urls.length,bad);return next()})}
+  return Promise.all([next(),next(),next(),next()])}).then(function(){return{n:urls.length,bad:bad}})}
+function savedCount(){if(!hasHD())return Promise.resolve(0);return caches.open(HDC).then(function(c){return c.keys()}).then(function(k){return k.length})}
+window.CV={open:open,close:close,words:words,saveAll:saveAll,savedCount:savedCount,total:function(){var n=0;Object.keys(window.CD||{}).forEach(function(k){n+=faces(k).length});return n}};
+})();
