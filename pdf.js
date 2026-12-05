@@ -76,22 +76,28 @@ function open(spec){job=spec;out=null;var nm="";try{nm=localStorage.getItem("ga-
  dlg("Export PDF",'<div class="gh"><strong>Export PDF</strong><button class="sm" data-a="lbx">Close</button></div><p>'+esc(spec.title)+' <span class="mute">('+spec.list.length+(spec.list.length===1?" squad":" squads")+')</span></p>'
   +'<label>Player name on the sheet (optional)<input id="pdfn" autocomplete="name" value="'+esc(nm)+'"></label>'
   +'<p class="acts"><button class="go" data-a="pdfmk" data-v="text">Text list</button> <button class="go" data-a="pdfmk" data-v="cards">Card images</button></p>'
-  +'<p class="mute">Text list: names, codes, traits and card types, about two squads to a page. Card images: one page per squad with the card pictures.</p><p id="pdfst" role="status"></p><p class="acts" id="pdfgo"></p>')}
+  +'<p class="mute">Text list: names, codes, traits and card types, about two squads to a page. Card images: one page per squad with the card pictures.</p><p class="mute" style="font-size:.75rem">Export version 3</p><p id="pdfst" role="status"></p><p class="acts" id="pdfgo"></p>')}
 function make(lay){if(!job)return;var n=($("#pdfn")||{}).value||"",st=$("#pdfst"),go=$("#pdfgo");try{localStorage.setItem("ga-pdf-name",n.trim())}catch(e){}
  st.textContent="Making the PDF…";go.innerHTML="";
  build(job,lay,{player:n.trim(),date:today()}).then(function(d){var b=d.output("blob"),f=fname(job.title+(lay==="cards"?" cards":""));out={b:b,f:f};
-  var can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File([b],f,{type:"application/pdf"})]}))}catch(e){}
-  st.textContent="Ready: "+f;go.innerHTML=(can?'<button class="go" data-a="pdfsh">Share or print</button> ':'')+'<button class="'+(can?"sm":"go")+'" data-a="pdfdl">Save to phone</button>'})
+  return stash(out).then(function(){var can=!!navigator.share;
+   st.textContent="Ready: "+f;go.innerHTML=(can?'<button class="go" data-a="pdfsh">Share or print</button> ':'')+'<button class="go" data-a="pdfop">Open PDF</button> <button class="sm" data-a="pdfdl">Save to phone</button>'})})
  .catch(function(e){st.textContent=(e&&e.message)||"The PDF couldn’t be made."})}
-function share(){if(!out)return;var f=new File([out.b],out.f,{type:"application/pdf"});navigator.share({files:[f],title:out.f}).catch(function(e){if(e&&e.name!=="AbortError")save()})}
-function save(){if(!out)return;var o=out,st=$("#pdfst"),done=function(){if(st)st.textContent="Saved to Downloads: "+o.f},
- blob=function(){var a=document.createElement("a");a.href=URL.createObjectURL(o.b);a.download=o.f;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);done()};
- // in the installed app a blob: link opens a blank page, so serve the file from the app's own address through the service worker
- if(!(window.caches&&navigator.serviceWorker&&navigator.serviceWorker.controller))return blob();
- var url="export/"+encodeURIComponent(o.f);
- caches.open("ga-export").then(function(c){return c.keys().then(function(k){return Promise.all(k.map(function(x){return c.delete(x)}))}).then(function(){
-  return c.put(new Request(url),new Response(o.b,{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+o.f+'"',"Content-Length":String(o.b.size)}}))})})
- .then(function(){var f=document.createElement("iframe");f.hidden=true;f.src=url;document.body.appendChild(f);setTimeout(function(){f.remove()},60000);done()}).catch(blob)}
+// keep the finished PDF in the app's own cache, so sw.js can hand it out at export/<name>.pdf:
+// a blob: link opens as a blank page from the installed app on Android, a real address works
+function sw(){return!!(window.caches&&navigator.serviceWorker&&navigator.serviceWorker.controller)}
+function stash(o){o.url="";if(!sw())return Promise.resolve();var url="export/"+encodeURIComponent(o.f);
+ return caches.open("ga-export").then(function(c){return c.keys().then(function(k){return Promise.all(k.map(function(x){return c.delete(x)}))}).then(function(){
+  return c.put(new Request(url),new Response(o.b,{headers:{"Content-Type":"application/pdf","Content-Length":String(o.b.size)}}))})}).then(function(){o.url=url}).catch(function(){})}
+function msg(t){var st=$("#pdfst");if(st)st.textContent=t}
+function share(){if(!out)return;var f=new File([out.b],out.f,{type:"application/pdf"});
+ if(navigator.canShare&&!navigator.canShare({files:[f]}))return msg("This phone can’t share the file from here. Use Open PDF instead.");
+ navigator.share({files:[f],title:out.f}).catch(function(e){if(e&&e.name!=="AbortError")msg("Sharing didn’t work here. Use Open PDF instead.")})}
+function blobGo(dl){var a=document.createElement("a");a.href=URL.createObjectURL(out.b);if(dl)a.download=out.f;else a.target="_blank";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},60000)}
+// open in the phone's PDF viewer, which has its own Download and Share buttons
+function view(){if(!out)return;if(!out.url)return blobGo(false);var w=window.open(out.url+"?view=1","_blank");if(!w)location.href=out.url+"?view=1";msg("Opened "+out.f+". Use the viewer’s Download or Share button to keep it.")}
+function save(){if(!out)return;if(!out.url){blobGo(true);return msg("Saved to Downloads: "+out.f)}
+ var f=document.createElement("iframe");f.hidden=true;f.src=out.url;document.body.appendChild(f);setTimeout(function(){f.remove()},60000);msg("Saving "+out.f+" to Downloads. If nothing appears, use Open PDF.")}
 
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var a=b.dataset.a,i=b.dataset.i;
  if(a==="pdfsq"){var q=sqBy(i);if(q)open({title:q.name,list:[fromSquad(q)]})}
@@ -99,5 +105,6 @@ document.addEventListener("click",function(e){var b=e.target.closest("button");i
  if(a==="pdfts"){var r=tsBy(i);if(r)open(fromReg(r))}
  if(a==="pdfmk")make(b.dataset.v);
  if(a==="pdfsh")share();
- if(a==="pdfdl")save()});
+ if(a==="pdfdl")save();
+ if(a==="pdfop")view()});
 return{build:build,fromSquad:fromSquad,fromReg:fromReg}})();
