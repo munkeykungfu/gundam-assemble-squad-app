@@ -10,6 +10,7 @@ function save(){try{localStorage.setItem(K,JSON.stringify(S));if(window.GAsync)G
 function opts(id,a){return '<datalist id="'+id+'">'+a.map(function(x){return '<option value="'+esc(x)+'">'}).join("")+"</datalist>"}
 function lines(v){var r=[];v.split("\n").forEach(function(x){x=x.trim();if(x&&r.indexOf(x)<0)r.push(x)});return r}
 function ago(){return Date.now().toString(36)}
+function abc(a){return a.slice().sort(function(x,y){return x.localeCompare(y)})}
 var TAC=["EX02-T09|Interception|R","EX02-T08|Linked Strike|R","EX02-T07|BIT Shield|R","EX02-T06|Interference Pattern|C","EX02-T05|Drone Assault|C","EX02-T04|Dismantle|C","EX02-T03|Ísvara Assault|C","EX02-T02|Cold Silence|C","EX02-T01|Bit Assault|C","EX01-T09|Grunt’s Guard|R","EX01-T08|Target Reacquisition|R","EX01-T07|Special OPs|C","EX01-T06|Salvage Systems|C","EX01-T05|On-Site Integration|C","EX01-T04|Full System Burn|C","EX01-T03|Swift Appropriation|C","EX01-T02|Critical Rescue|C","EX01-T01|Psycho-Frame Overload|C","PA01-T09|Interference|R","PA01-T08|Counter Attack|R","PA01-T07|Systematic Elimination|C","PA01-T06|Breaker Sweep|C","PA01-T05|Sayla’s Encouragement|R","PA01-T04|Formative Strength|R","PA01-T03|Bulwark Siege|C","PA01-T02|All In|C","PA01-T01|Protective Shot|R","DX01-T36|N Field Defense|R","DX01-T35|Kycilia’s Final Stand|C","DX01-T34|Casval’s Vengeance|C","DX01-T33|N Field Assault|C","DX01-T32|Amuro’s Guidance|C","DX01-T31|Hyperspeed|C","DX01-T30|Underdog Strike|R","DX01-T29|Shoulder Bash|C","DX01-T28|Focus|C","DX01-T27|Zeon Fortification|R","DX01-T26|Zaku Ambush Tactics|R","DX01-T25|Colony Suppression|R","DX01-T24|Zeonic Devotion|C","DX01-T23|Through the Debris|C","DX01-T22|Guerrilla Tactics|C","DX01-T21|Clean Shot|C","DX01-T20|Oggo Reinforcements|C","DX01-T19|Minefield Cascade|C","DX01-T18|Dominion of Zeong|C","DX01-T17|Three-Pronged Assault|A","DX01-T16|Veteran Swing|R","DX01-T15|Defensive Matrix|R","DX01-T14|Patch System|C","DX01-T13|Contest Ground|C","DX01-T12|Formation Defense|R","DX01-T11|Federation Shield|R","DX01-T10|Federation Fire|R","DX01-T09|White Base Support|C","DX01-T08|Three Man Team|C","DX01-T07|Pin Down|C","DX01-T06|Federation Advance|C","DX01-T05|Ball Reinforcements|C","DX01-T04|Bold Stand|R","DX01-T03|Dig In|C","DX01-T02|Cowardly Reflex|R","DX01-T01|Last Shooting|R","ST01-T18|Strikethrough|R","ST01-T17|Neutralize|R","ST01-T16|Limiter Release|R","ST01-T15|Renewed Power|C","ST01-T14|Ghost Step|C","ST01-T13|Armor Upgrade|C","ST01-T12|Claiming Vengeance|A","ST01-T11|War Edge|A","ST01-T10|Crimson Execution|C","ST01-T09|Quick Block|R","ST01-T08|Breaking Blow|R","ST01-T07|Thrust Boosters|C","ST01-T06|Hero’s Might|C","ST01-T05|Field Engineers|C","ST01-T04|Armor Shatter|C","ST01-T03|Iron-Blooded Tenacity|R","ST01-T02|Sacrificial Overload|R","ST01-T01|Epic Shot|A"];
 var TY={},SEEDT=[],EM={A:"🟥 ",C:"🟦 ",R:"🟧 "};
 TAC.forEach(function(r){r=r.split("|");var n=r[1]+" ("+r[0]+")";TY[n]=r[2];SEEDT.push(n)});
@@ -33,14 +34,15 @@ function ctr(n){var m=/\(([A-Z0-9]+-T\d+)\)$/.exec(n);return m&&CT[m[1]]||""}
 function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){var t=ty(x);return '<option value="'+esc(x)+'" data-t="'+t+'" data-r="'+esc(ctr(x))+'" data-l="'+esc((EM[t]||"")+x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+(EM[t]||"")+esc(x)+'</option>'}).join("")+'</select>'}
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
 function vSt(){
- var G=S.games.filter(function(g){return!sft||gfmt(g)===sft});
- if(!G.length)return '<h2>Stats</h2><p class="empty">'+(S.games.length?"No games of this type yet.":"Stats appear once you have logged a game.")+'</p>';
- var P={},U={},T={},Z={},tv=0,tn=0,rw=0,bw=0,dw=0;
+ var G=S.games.filter(stG);
+ if(!G.length)return '<h2>Stats</h2><p class="empty">'+(!S.games.length?"Stats appear once you have logged a game.":spf?"No games for this player"+(sft?" of this type":"")+" yet.":"No games of this type yet.")+'</p>';
+ var P={},U={},T={},Z={},tv=0,tn=0,rw=0,bw=0,dw=0,ow=0,ol=0,od=0;
  var bump=function(m,k,w){if(!k)return{v:0,vn:0};var o=m[k]||(m[k]={n:0,w:0,v:0,vn:0});o.n++;if(w)o.w++;return o};
  G.forEach(function(g){var w=win(g),a=g.red.v,b=g.blue.v;
   if(w==="red")rw++;else if(w==="blue")bw++;else if(w==="draw")dw++;
-  ["red","blue"].forEach(function(c){var s=g[c],o=bump(P,s.p,w===c);
-   if(typeof s.v==="number"){o.v+=s.v;o.vn++;tv+=s.v;tn++}
+  if(spf){var mc=g.red.p===spf?"red":"blue";if(w===mc)ow++;else if(w==="draw")od++;else if(w)ol++}
+  ["red","blue"].forEach(function(c){var s=g[c];if(spf&&s.p!==spf){bump(P,s.p,w&&w!=="draw"&&w!==c);return}if(spf&&c!==mc)return;var o=spf?{}:bump(P,s.p,w===c);
+   if(typeof s.v==="number"){if(!spf){o.v+=s.v;o.vn++}tv+=s.v;tn++}
    s.u.forEach(function(n){bump(U,n,w===c)});var rp=s.pl&&s.pl.slice();s.t.forEach(function(n){var o=bump(T,n,w===c);if(!rp)return;o.r=(o.r||0)+1;var j=rp.indexOf(n);if(j>=0){rp.splice(j,1);o.p=(o.p||0)+1;if(w===c)o.pw=(o.pw||0)+1}})});
   var k=g.s||"No scenario",z=Z[k]||(Z[k]={n:0,v:0,vn:0,wv:0,m:0,bn:0});z.n++;
   if(typeof a==="number"&&typeof b==="number"){z.v+=a+b;z.vn+=2;z.wv+=Math.max(a,b);z.m+=Math.abs(a-b);z.bn++}});
@@ -52,14 +54,15 @@ function vSt(){
  var pr=rank(P,99,function(a,b){return b[1].w-a[1].w||b[1].n-a[1].n||a[0].localeCompare(b[0])});
  var ur=rank(U,15),um=ur.length?ur[0][1].n:1,tr=rank(T,12),tm=tr.length?tr[0][1].n:1;
  var pt=Object.keys(T).filter(function(n){return T[n].p}).map(function(n){return[n,T[n]]}).sort(function(a,b){return b[1].p-a[1].p||a[0].localeCompare(b[0])}).slice(0,12),ptm=pt.length?pt[0][1].p:1;
- return '<h2>Stats</h2><div class="tiles">'+tile(G.length,"Games logged")+tile(Object.keys(P).length,"Players")+tile(tn?f1(tv/tn):"n/a","Avg VP per player")+tile(named.length?esc(named[0][0]):"n/a","Most played scenario",1)+"</div>"
+ var me=esc(spf);
+ return '<h2>Stats</h2>'+(spf?'<p class="rec">'+me+": "+ow+" won, "+ol+" lost"+(od?", "+od+" drawn":"")+'</p>':"")+'<div class="tiles">'+tile(G.length,"Games logged")+(spf?tile(pc(ow,G.length)+"%","Games won"):tile(Object.keys(P).length,"Players"))+tile(tn?f1(tv/tn):"n/a",spf?"Avg VP":"Avg VP per player")+tile(named.length?esc(named[0][0]):"n/a","Most played scenario",1)+"</div>"
  +'<div class="sp"><div class="spb"><i class="r" style="flex:'+rw+'"></i><i class="d" style="flex:'+dw+'"></i><i class="b" style="flex:'+bw+'"></i></div><p>Red won '+rw+", Blue won "+bw+(dw?", drawn "+dw:"")+"</p></div>"
  +"<h2>Scenarios</h2><div class=\"zg\">"+zr.map(function(e){var z=e[1];return '<div class="zc"><div class="zt"><strong>'+scLink(e[0])+"</strong><span>"+z.n+(z.n===1?" game":" games")+'</span></div><div class="bt"><i style="width:'+Math.max(3,pc(z.n,zm))+'%"></i></div><div class="zs"><div><b>'+(z.vn?f1(z.v/z.vn):"n/a")+"</b><span>Avg VP per player</span></div><div><b>"+(z.bn?f1(z.wv/z.bn):"n/a")+"</b><span>Avg winning VP</span></div><div><b>"+(z.bn?f1(z.m/z.bn):"n/a")+"</b><span>Avg margin</span></div></div></div>"}).join("")+"</div>"
- +"<h2>Players</h2><div class=\"bars\">"+pr.map(function(e){var o=e[1];return bar(esc(e[0]),pc(o.w,o.n),o.w+" of "+o.n+" won ("+pc(o.w,o.n)+"%)"+(o.vn?", avg "+f1(o.v/o.vn)+" VP":""))}).join("")+"</div>"
+ +(spf?(pr.length?"<h2>Opponents</h2><div class=\"bars\">"+pr.map(function(e){var o=e[1];return bar(esc(e[0]),pc(o.w,o.n),me+" won "+o.w+" of "+o.n+" ("+pc(o.w,o.n)+"%)")}).join("")+"</div>":""):"<h2>Players</h2><div class=\"bars\">"+pr.map(function(e){var o=e[1];return bar(esc(e[0]),pc(o.w,o.n),o.w+" of "+o.n+" won ("+pc(o.w,o.n)+"%)"+(o.vn?", avg "+f1(o.v/o.vn)+" VP":""))}).join("")+"</div>")
  +"<h2>Units</h2><div class=\"bars\">"+ur.map(function(e){var o=e[1];return bar(up(e[0]),pc(o.n,um),o.n+" fielded, "+pc(o.w,o.n)+"% wins")}).join("")+"</div>"
  +"<h2>Tactics cards</h2>"+(tr.length?'<div class="bars">'+tr.map(function(e){var o=e[1];return bar(esc(e[0]),pc(o.n,tm),o.n+" in decks"+(o.r?", played "+(o.p||0)+" of "+o.r+" ("+pc(o.p||0,o.r)+"%)":""),ty(e[0])?"ty-"+ty(e[0]):"")}).join("")+"</div>":'<p class="empty">No tactics cards logged yet.</p>')
  +(pt.length?"<h2>Most played tactics cards</h2><div class=\"bars\">"+pt.map(function(e){var o=e[1];return bar(esc(e[0]),pc(o.p,ptm),o.p+" played, "+pc(o.pw||0,o.p)+"% wins when played",ty(e[0])?"ty-"+ty(e[0]):"")}).join("")+'</div><p class="mute">Played counts only include games where Played was ticked for at least one card.</p>':'')
- +'<p class="mute">Win counts only include games with a winner. VP averages only include games where both scores were recorded.</p>'}
+ +(spf?'<p class="mute">Units, tactics cards, squads and VP only count '+me+'’s side of each game.</p>':"")+'<p class="mute">Win counts only include games with a winner. VP averages only include games where both scores were recorded.</p>'}
 
 var dbL=[],dbq="",dbk="all",dbt="",dbs="",FAC=["Asticassia","Londo Bell","Earth Federation","Zeon"];
 function dbAll(){var a=[];
@@ -90,7 +93,7 @@ function mergeData(a,b){var del={},k;[a.del||{},b.del||{}].forEach(function(d){f
  var un=function(x,y){var m={},o=[];(x||[]).concat(y||[]).forEach(function(it){var c=m[it.id];if(!c){m[it.id]=it;o.push(it.id)}else if((it.m||0)>(c.m||0))m[it.id]=it});return o.map(function(i){return m[i]}).filter(function(it){return!(del[it.id]>=(it.m||0))})};
  var r=JSON.parse(JSON.stringify((b.libm||0)>(a.libm||0)?b:a));r.games=un(a.games,b.games);r.squads=un(a.squads,b.squads);r.tsq=un(a.tsq,b.tsq);r.del=del;
  r.lib.p=(a.lib.p||[]).slice();(b.lib.p||[]).forEach(function(n){if(r.lib.p.indexOf(n)<0)r.lib.p.push(n)});return r}
-var ge="",sqe=null,hfp="",hfs="";
+var ge="",sqe=null,hfp="",hfs="",spf="";
 function deck(c){var f=$(c==="sq"?"#sf":"#gf");if(!f||!f.elements[c+"u0"])return[];if(poolReg(c))return poolDeck(c);
  var us=[0,1,2].map(function(i){return f.elements[c+"u"+i].value}).filter(Boolean),p=[],n=0,i,j;
  var open=us.some(function(u){return!UT[u]});
@@ -119,7 +122,7 @@ function selT(n,a,ph){return '<select name="'+n+'" data-k="t" aria-label="'+esc(
 function sel(n,a,ph){return '<select name="'+n+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+a.map(function(x,k){return '<option value="'+esc(x)+'" data-n="'+esc(x)+'" data-i="'+k+'">'+esc(x)+'</option>'}).join("")+'</select>'}
 function ftSel(id,v){return '<select id="'+id+'"><option value="">All game types</option>'+Object.keys(FMT).map(function(k){return '<option value="'+k+'"'+(k===v?" selected":"")+'>'+FMT[k].n+'</option>'}).join("")+'</select>'}
 function sqBy(id){for(var i=0;i<S.squads.length;i++)if(S.squads[i].id===id)return S.squads[i];return null}
-function sqRec(id){var r={n:0,w:0,l:0,d:0};S.games.forEach(function(g){var z=win(g);["red","blue"].forEach(function(c){if(g[c].sq!==id)return;r.n++;if(z===c)r.w++;else if(z==="draw")r.d++;else if(z)r.l++})});return r}
+function sqRec(id,gf,p){var r={n:0,w:0,l:0,d:0};S.games.forEach(function(g){if(gf&&!gf(g))return;var z=win(g);["red","blue"].forEach(function(c){if(g[c].sq!==id||p&&g[c].p!==p)return;r.n++;if(z===c)r.w++;else if(z==="draw")r.d++;else if(z)r.l++})});return r}
 function recTxt(r){return r.n?r.n+(r.n===1?" game":" games")+": "+r.w+" won, "+r.l+" lost"+(r.d?", "+r.d+" drawn":""):"Not played yet"}
 function units(u,c){var h="";for(var i=0;i<3;i++)h+='<div class="ur">'+sel(c+"u"+i,S.lib.u,"Unit "+(i+1))+'<span class="pill" id="pl-'+c+"u"+i+'" hidden></span></div>';return h}
 function cards(c){var h="";for(var i=0;i<9;i++)h+=c==="sq"?selT(c+"t"+i,S.lib.t,"Card "+(i+1)):'<div class="tr">'+selT(c+"t"+i,S.lib.t,"Card "+(i+1))+'<label class="ply"><input type="checkbox" name="'+c+'pl'+i+'"> Played</label></div>';return h}
@@ -158,9 +161,11 @@ function vSq(){
  return h+S.squads.map(function(q){var r=sqRec(q.id);return '<article class="game sq"><div class="gh"><strong>'+esc(q.name)+'</strong><span class="rec">'+recTxt(r)+'</span><button class="sm" data-a="sqedit" data-i="'+q.id+'">Edit</button><button class="sm" data-a="sqcopy" data-i="'+q.id+'">Copy</button><button class="sm" data-a="pdfsq" data-i="'+q.id+'">PDF</button><button class="sm" data-a="sqdel" data-i="'+q.id+'">'+(arm==="s"+q.id?"Sure?":"Delete")+'</button></div><p>'+q.u.map(up).join("<br>")+"</p><p>"+q.t.map(function(n){return '<span class="chip ty-'+ty(n)+'">'+esc(n)+"</span>"}).join("")+"</p>"+(q.note?'<p class="gnote">'+esc(q.note)+"</p>":"")+"</article>"}).join("")}
 function fillSq(){var q=sqBy(sqe),f=$("#sf");if(!q||!f)return;f.elements.sqn.value=q.name;f.elements.sqnote.value=q.note||"";fillSide(f,"sq",q.u,q.t)}
 
-function vStats(){var h=vSt().replace("<h2>Stats</h2>",'<h2>Stats</h2><div class="filt"><label>Game type'+ftSel("sft",sft)+'</label></div>'),pl=S.squads.filter(function(q){return sqRec(q.id).n});
+function stG(g){return(!sft||gfmt(g)===sft)&&(!spf||g.red.p===spf||g.blue.p===spf)}
+function vStats(){var ps=plist();if(spf&&ps.indexOf(spf)<0)ps.unshift(spf);
+ var h=vSt().replace("<h2>Stats</h2>",'<h2>Stats</h2><div class="filt"><label>Game type'+ftSel("sft",sft)+'</label><label>Player<select id="spf"><option value="">All players</option>'+ps.map(function(p){return '<option'+(p===spf?" selected":"")+'>'+esc(p)+'</option>'}).join("")+'</select></label></div>'),pl=S.squads.filter(function(q){return sqRec(q.id,stG,spf).n});
  if(!pl.length)return h;
- var s="<h2>Squads</h2><div class=\"bars\">"+pl.map(function(q){var r=sqRec(q.id),p=Math.round(r.w/r.n*100);return '<div class="br"><div class="bl">'+esc(q.name)+'</div><div class="bt"><i style="width:'+Math.max(3,p)+'%"></i></div><div class="bv">'+r.w+" of "+r.n+" won ("+p+"%)</div></div>"}).join("")+"</div>";
+ var s="<h2>Squads</h2><div class=\"bars\">"+pl.map(function(q){var r=sqRec(q.id,stG,spf),p=Math.round(r.w/r.n*100);return '<div class="br"><div class="bl">'+esc(q.name)+'</div><div class="bt"><i style="width:'+Math.max(3,p)+'%"></i></div><div class="bv">'+r.w+" of "+r.n+" won ("+p+"%)</div></div>"}).join("")+"</div>";
  return h.replace("<h2>Units</h2>",s+"<h2>Units</h2>")}
 
 function vLib(){
@@ -245,6 +250,7 @@ document.addEventListener("change",function(e){var t=e.target;
  if(t.name==="s"&&t.form&&t.form.id==="gf"){scr();return}
  if(t.id==="ds"){dbs=t.value;dbRender();return}
  if(t.id==="hfp"){hfp=t.value;return R()}
+ if(t.id==="spf"){spf=t.value;return R()}
  if(t.id==="hfs"){hfs=t.value;return R()}
  if(t.id==="bf"){var fl=t.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){load(String(rd.result))};rd.readAsText(fl);return}
  if(t.dataset.a==="usq"){var q=sqBy(t.value);if(q)fillSide($("#gf"),t.dataset.c,q.u,q.t);deck(t.dataset.c);return}
@@ -257,13 +263,13 @@ document.addEventListener("submit",function(e){
   var side=function(c,n){var pq=poolReg(c),u=pq?poolPick(c,"u"):pick(f,c,3,"u"),t=pq?poolPick(c,"t"):pick(f,c,9,"t"),vp=parseInt(v(c+"v"),10),pl=v(c+"p")==="__new"?v(c+"pn"):v(c+"p");if(pl&&S.lib.p.indexOf(pl)<0){S.lib.p.push(pl)}
    var o={p:pl||n,v:isNaN(vp)?null:vp,u:u,t:t},q=sqBy(v(c+"sq"));if(pq&&fm==="cc")o.ts=v(c+"ts");else if(fm==="fr"&&q&&same(q.u,u)&&same(q.t,t))o.sq=q.id;
    var pd=playedOf(c);if(pd.length)o.pl=pd;
-   if(d.get(c+"sv")&&!o.sq&&u.length&&t.length){var ns={id:ago()+c[0],m:now(),name:v(c+"svn")||(o.p+" "+v("d")),u:u.slice(),t:t.slice()};S.squads.push(ns);o.sq=ns.id}
+   if(d.get(c+"sv")&&!o.sq&&u.length&&t.length){var ns={id:ago()+c[0],m:now(),name:v(c+"svn")||(o.p+" "+v("d")),u:abc(u),t:abc(t)};S.squads.push(ns);o.sq=ns.id}
    return o};
   var g={id:ge||ago(),m:now(),d:v("d"),s:v("s"),red:side("red","Red"),blue:side("blue","Blue")};if(v("note"))g.note=v("note");g.fmt=fm;g.mode=fm==="cc"?"tour":"std";if(rd)g.rd=rd;if(tq&&g.red.v!=null&&g.red.v===g.blue.v)g[fm==="fr"?"last":"sec"]=v("last");
   if(ge)S.games=S.games.map(function(x){return x.id===ge?g:x});else S.games.push(g);
   var was=ge;ge="";save();go("hist",was?"Game updated.":"Game saved.")}
  if(f.id==="sf"){var p2=deck("sq");if(p2.length)return say("Fix the squad problems shown before saving.");
-  var sp=poolReg("sq"),s={id:sqe||ago(),m:now(),name:v("sqn"),u:sp?poolPick("sq","u"):pick(f,"sq",3,"u"),t:sp?poolPick("sq","t"):pick(f,"sq",9,"t")};if(v("sqnote"))s.note=v("sqnote");
+  var sp=poolReg("sq"),s={id:sqe||ago(),m:now(),name:v("sqn"),u:abc(sp?poolPick("sq","u"):pick(f,"sq",3,"u")),t:abc(sp?poolPick("sq","t"):pick(f,"sq",9,"t"))};if(v("sqnote"))s.note=v("sqnote");
   if(sqe)S.squads=S.squads.map(function(x){return x.id===sqe?s:x});else S.squads.push(s);
   sqe=null;save();go("sq","Squad saved.")}
  if(f.id==="lf"){S.lib.u=lines(v("u"));S.lib.t=lines(v("t"));S.lib.s=lines(v("s"));S.libm=now();save();go("lib","Lists saved.")}
@@ -284,6 +290,7 @@ if(!S.v7){S.lib.u=SEED.slice();S.v7=1;save()}
 if(!S.v6){var ren={};OLDU.forEach(function(o,i){ren[o]=SEED15[i]});S.lib.u=SEED.slice();S.games.forEach(function(g){["red","blue"].forEach(function(c){g[c].u=g[c].u.map(function(u){return ren[u]||u})})});S.v6=1;save()}
 if(!S.v5){S.v5=1;save()}
 if(!S.v4){S.lib.t=SEEDT.slice();S.v4=1;save()}
+if(!S.abc){var srt=function(q){var u=abc(q.u),t=abc(q.t),ch=u.join("|")!==q.u.join("|")||t.join("|")!==q.t.join("|");q.u=u;q.t=t;return ch};S.squads.forEach(function(q){if(srt(q))q.m=now()});(S.tsq||[]).forEach(function(r){var ch=0;r.regs.forEach(function(q){if(srt(q))ch=1});if(ch)r.m=now()});S.abc=1;save()}
 if(!S.t36){SEEDT.forEach(function(n){if(S.lib.t.indexOf(n)<0)S.lib.t.push(n)});S.lib.t.sort(function(a,b){return a.localeCompare(b)});S.t36=1;S.libm=now();save()}
 if(!S.v3){S.lib.u=SEED.slice();S.v3=1;save()}
 if(!S.v2){SC.forEach(function(n){if(S.lib.s.indexOf(n)<0)S.lib.s.push(n)});S.v2=1;save()}

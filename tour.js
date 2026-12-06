@@ -139,6 +139,6 @@ document.addEventListener("change",function(e){var t=e.target;
   m=/^p[ut]-(red|blue)-\d+$/.exec(t.name);if(m)deck(m[1])}
 });
 document.addEventListener("submit",function(e){var f=e.target;if(f.id!=="tf")return;e.preventDefault();
- var r=readTf(f),c=regCheck(r);r.id=tse||ago();r.m=now();if(!r.note)delete r.note;
+ var r=readTf(f),c=regCheck(r);r.regs.forEach(function(q){q.u=abc(q.u);q.t=abc(q.t)});r.id=tse||ago();r.m=now();if(!r.note)delete r.note;
  if(tse)S.tsq=S.tsq.map(function(x){return x.id===tse?r:x});else S.tsq.push(r);
  tse=null;save();go("tour",c.ok?"Registration saved.":"Saved, but it isn’t valid yet. Fix the problems before using it in Log game.")});
